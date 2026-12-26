@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Pa4MeChi/studio-art-history/blob/main/schemas/source-record.schema.json",
+  "title": "Studio Art History Source Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["record_id", "title", "source_type", "source_url", "accessed_on", "language", "rights_status", "evidence_status"],
+  "properties": {
+    "record_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,119}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "creator_or_author": { "type": ["string", "null"] },
+    "editor_or_translator": { "type": ["string", "null"] },
+    "source_type": { "type": "string", "enum": ["primary_record", "museum_catalogue", "archive_catalogue", "library_catalogue", "scholarly_book", "journal_article", "conservation_report", "institutional_resource", "reference_work", "other"] },
+    "publisher_or_institution": { "type": ["string", "null"] },
+    "edition_or_version": { "type": ["string", "null"] },
+    "published_on": { "type": ["string", "null"], "format": "date" },
+    "source_url": { "type": "string", "format": "uri" },
+    "persistent_identifier": { "type": ["string", "null"] },
+    "accessed_on": { "type": "string", "format": "date" },
+    "language": { "type": "string", "minLength": 2 },
+    "page_or_section": { "type": ["string", "null"] },
+    "rights_status": { "type": "string", "enum": ["public_domain", "open_license", "copyrighted_link_only", "permission_granted", "permission_pending", "unknown"] },
+    "license_id": { "type": ["string", "null"] },
+    "license_url": { "type": ["string", "null"], "format": "uri" },
+    "attribution_required": { "type": "boolean", "default": true },
+    "evidence_status": { "type": "string", "enum": ["primary_evidence", "scholarly_secondary", "institutional_secondary", "reference_only", "unverified"] },
+    "notes": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "rights_status": { "const": "open_license" } }, "required": ["rights_status"] },
+      "then": { "required": ["license_id", "license_url"] }
+    }
+  ]
+}
