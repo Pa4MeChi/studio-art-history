@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">Studio Art History</title><desc id="desc">A sequence of architectural arches and framed studies representing art across time.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9dfd0"/><stop offset="1" stop-color="#b9c4bd"/></linearGradient><linearGradient id="arch" x2="0" y2="1"><stop stop-color="#a87953"/><stop offset="1" stop-color="#6e5141"/></linearGradient></defs>
+<rect width="1200" height="420" fill="url(#bg)"/><path d="M0 350 H1200" stroke="#786453" stroke-width="4" opacity=".5"/>
+<g transform="translate(95 30)"><path d="M0 320 V140 A125 125 0 0 1 250 140 V320Z" fill="url(#arch)"/><path d="M35 320 V145 A90 90 0 0 1 215 145 V320Z" fill="#efe6d6"/><path d="M70 320 V150 A55 55 0 0 1 180 150 V320Z" fill="#b6c1b8"/><path d="M90 320 V165 A35 35 0 0 1 160 165 V320Z" fill="#6f8b80"/></g>
+<g transform="translate(410 80)"><rect x="0" y="0" width="205" height="230" fill="#f7f0e4" stroke="#7d6652" stroke-width="9"/><path d="M30 190 Q65 90 105 130 Q145 40 175 190Z" fill="#b77955"/><circle cx="105" cy="65" r="24" fill="#d7b27d"/><path d="M35 205 H175" stroke="#6f8074" stroke-width="5"/></g>
+<g transform="translate(690 70)"><rect x="0" y="0" width="205" height="240" fill="#e7d9c3" stroke="#7d6652" stroke-width="9"/><path d="M25 205 L80 75 L120 160 L165 45 L185 205Z" fill="#71877b"/><path d="M25 205 L80 75 L120 160 L165 45" fill="none" stroke="#d3a16f" stroke-width="8"/></g>
+<g transform="translate(970 85)"><rect x="0" y="0" width="150" height="220" fill="#f4ede0" stroke="#7d6652" stroke-width="8"/><circle cx="75" cy="82" r="45" fill="#c08a65"/><path d="M28 190 Q75 105 122 190" fill="#5e776d"/><path d="M30 205 H120" stroke="#7d6652" stroke-width="4"/></g>
+<path d="M95 365 H1110" stroke="#5c6e65" stroke-width="5" stroke-linecap="round"/><g fill="#5c6e65"><circle cx="220" cy="365" r="9"/><circle cx="510" cy="365" r="9"/><circle cx="790" cy="365" r="9"/><circle cx="1045" cy="365" r="9"/></g>
+<text x="410" y="42" font-family="Georgia,serif" font-size="32" fill="#3e4b45" letter-spacing="3">ART THROUGH TIME</text><text x="410" y="402" font-family="Georgia,serif" font-size="20" fill="#3e4b45" letter-spacing="2">OBJECTS • CONTEXTS • MAKERS • METHODS</text>
+</svg>
