@@ -208,3 +208,9 @@ The JVM-only GitHub Actions run completed successfully:
 - Run record: https://github.com/Pa4MeChi/studio-art-history/actions/runs/52180976236
 
 The workflow is JVM contract testing only. It does not test Android compatibility, persistent storage, crash durability, cryptographic security, or platform adapters. PR #2 remains draft and unmerged. Review is still required before expanding the module surface or making the initial language choice permanent.
+
+A second workflow run triggered by the pull-request event also completed successfully:
+- Run ID: `52180985286`
+- Tested head commit: `74f0481cfb3f676f0d7a81bea5147757197e68d3`
+- Job `contract-tests`: completed, conclusion `success`
+- Run record: https://github.com/Pa4MeChi/studio-art-history/actions/runs/52180985286
