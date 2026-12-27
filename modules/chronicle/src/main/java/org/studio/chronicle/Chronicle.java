@@ -37,7 +37,7 @@ public final class Chronicle {
             this.recordedAt = Objects.requireNonNull(recordedAt, "recordedAt");
             this.payload = Objects.requireNonNull(payload, "payload").clone();
             if (sequence < 1) throw new IllegalArgumentException("Sequence must start at 1");
-            if (!eventType.matches("[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*){0,7}"))
+            if (eventType.length() > 128 || !eventType.matches("[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]{0,31}){0,7}"))
                 throw new IllegalArgumentException("Invalid bounded dotted event type");
             this.sequence = sequence;
         }
@@ -58,6 +58,7 @@ public final class Chronicle {
             try {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 DataOutputStream out = new DataOutputStream(bytes);
+                writeString(out, "studio.event-envelope.digest.v1");
                 writeId(out, eventId); writeId(out, streamId); writeId(out, idempotencyKey);
                 out.writeLong(sequence); writeString(out, eventType);
                 out.writeInt(schemaVersion.major()); out.writeInt(schemaVersion.minor()); out.writeInt(schemaVersion.patch());
@@ -91,8 +92,8 @@ public final class Chronicle {
             Objects.requireNonNull(failureIndex); Objects.requireNonNull(failureReason);
             if (committed && (failureIndex.isPresent() || failureReason.isPresent()))
                 throw new IllegalArgumentException("Committed result cannot contain failure details");
-            if (!committed && (failureIndex.isEmpty() || failureReason.isEmpty()))
-                throw new IllegalArgumentException("Rejected result must identify failure");
+            if (!committed && (failureIndex.isEmpty() || failureReason.isEmpty() || !results.isEmpty()))
+                throw new IllegalArgumentException("Rejected result must identify failure and contain no committed results");
         }
     }
 
