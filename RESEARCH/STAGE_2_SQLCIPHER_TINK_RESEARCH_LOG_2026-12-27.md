@@ -63,3 +63,81 @@ Direct inspection of `refs/tags/v1.24.0` shows annotated tag object `284b678cb7b
 GitHub reports the annotated tag and target commit unsigned/unverified. This is a provenance evidence limitation, not proof of maliciousness. The exact tag/tree/blob hashes remain useful for reproducibility, but Maven artifact-to-source correspondence and publication provenance require independent verification.
 
 The Tink candidate study metadata has been corrected and now records both SHAs and the tag verification status. No adoption decision is implied.
+
+
+## Stage 2 community evidence and provisional closeout — 2026-12-28
+
+### CVE-2026-146431 discussion and reported AAR hash
+
+The existing Zetetic Community topic is directly on point:
+- Discussion: https://discuss.zetetic.net/t/sqlcipher-android-4-22-0-community-edition-cve-2026-146431-applicability/7398
+- Original author: Anup_Mehta, 2026-12-23.
+- Reported artifact coordinate: `net.zetetic:sqlcipher-android:4.22.0`.
+- Reported AAR SHA-256: `a3e7a7b853436fb00114b27e3e61724b1fe8dc67a03cdc24f62047d235839615`.
+- Reported LibTomCrypt submodule commit: `476a9579ae94f32b9ea9e2747bfb04b302370259`.
+- Zetetic maintainer response: the LibTomCrypt ECDSA signing implementation is not called by SQLCipher; the SQLCipher provider use is AES-CBC, HMAC, PBKDF2 and random-number generation.
+
+Evidence classification:
+1. The hash is a community participant's attributed report. Its 64-hex-character form is consistent with SHA-256 syntax, but this is not cryptographic verification of the file.
+2. The maintainer's response is primary vendor evidence about intended/source-level provider use and applicability. It is not an artifact-specific VEX statement or binary-linkage proof.
+3. No independent second-party recomputation of this exact AAR hash was found in the searches performed on 2026-12-28.
+4. No reason was found to characterize the original participant or supplied hash as suspicious. It remains unverified secondary evidence and is treated accordingly.
+5. The existing topic already asks the maintainers the material questions. A duplicate public issue was not opened; avoid multiplying public identity exposure and fragmented answers. Revisit the existing thread for later independent confirmations.
+
+### Release-signature clarification
+
+A separate Zetetic Community discussion asked which key signed the 4.22.0 release tag and whether checksums were published:
+https://discuss.zetetic.net/t/verifying-the-4-22-0-release-signature-which-key-should-we-trust/7366
+
+The maintainer stated that the tag was signed with the release-signing key and that GitHub's verification display had been updated. The current GitHub v4.22.0 release page reports the tag as signed with a verified signature and identifies key ID `0CB99EE267FD0322`. This strengthens the tag-reference provenance. It does not authenticate the Maven AAR bytes or establish AAR-to-source reproducibility.
+
+### Additional public repositories and community engineering evidence
+
+The following projects were located and classified for learning, not adoption:
+
+- Official Android implementation: https://github.com/sqlcipher/sqlcipher-android — canonical Android binding, build instructions, Room 2/Room 3 integration examples, ABI/API declarations and source-build/submodule process. Its README documents both Maven Central and local AAR consumption.
+- SQLCipher core: https://github.com/sqlcipher/sqlcipher — core database encryption implementation and release history. The 4.22.0 changelog records the SQLite 3.55.0 baseline, export registration and rekey error-handling improvements.
+- SQLCipher Android tests: https://github.com/sqlcipher/sqlcipher-android-tests — upstream test project; useful as a source of test patterns, subject to revision and licence review before relying on any particular test.
+- Connection-pooling test harness: https://github.com/sqlcipher/sqlcipher-android-connection-pooling-test — a small upstream-associated reproducer for concurrent reader/writer behaviour. It is useful evidence that concurrency behaviour deserves explicit testing, not a general benchmark or security certification.
+- Legacy Android binding: https://github.com/sqlcipher/android-database-sqlcipher — older API line, useful for migration history only; do not confuse it with the newer `sqlcipher-android` artifact.
+- Signal fork: https://github.com/signalapp/sqlcipher-android — a light fork with its own history and modifications. Its visible README references an older 4.6.0-S1 generation; it is not evidence that Signal independently rebuilt or verified the 4.22.0 Maven artifact.
+- Swift integration: https://github.com/skiptools/swift-sqlcipher — a separate platform integration. SQLCipher's provider discussion records a maintainer/developer describing use of LibTomCrypt in a SwiftPM-managed source build. This is a useful cross-platform source-build study, not evidence about the Android AAR.
+- Example application: https://github.com/AzharRivaldi/sqlcipher-example — a small educational Android example. It is useful for observing basic integration only; its age, version and security design do not establish production suitability.
+
+A further upstream issue provides a practical lesson: https://github.com/sqlcipher/sqlcipher-android/issues/102 discusses Room 3 transaction/connection-pooling behaviour against SQLCipher 4.21.0 and related versions. A maintainer acknowledged the report and indicated a future change. Treat this as a version-specific concurrency issue and a reason to design explicit concurrent reader/writer tests, not as evidence that 4.22.0 has the same defect.
+
+### Human verification procedure adopted for this research
+
+For any externally supplied checksum, binary, SBOM, VEX statement or vulnerability claim:
+1. Record the source, author/organisation, date, exact artifact coordinate and exact version.
+2. Preserve the claim as attributed evidence, not as a verified fact.
+3. Prefer publisher-controlled signatures and independently obtained verification keys; verify tag signatures separately from package signatures.
+4. Obtain the artifact from the canonical publisher repository over an authenticated channel.
+5. Recompute the digest locally and compare exact bytes, not filenames or version labels.
+6. Seek independent corroboration from a second source, preferably a separate download/rebuild or an independently maintained verification record.
+7. Ask maintainers in an existing relevant discussion before opening a duplicate thread; retain the response with its scope and date.
+8. Record disagreements and uncertainty rather than selecting the most reassuring answer.
+
+### Provisional Stage 2 closeout — 2026-12-28
+
+At the user's explicit direction, Stage 2 is provisionally accepted and closed at the research/design level so the approved sequence can advance to Stage 3.
+
+Completed to the provisional review level:
+- SQLCipher Android 4.22.0 and Tink Android 1.24.0 source, release, licence and design studies.
+- Source-tree and submodule provenance review.
+- Tink key hierarchy, Android Keystore alias, fallback and rotation hazards.
+- SQLCipher key lifecycle, rekey, integrity and recovery requirements.
+- LAD reference-data, module self-report, independent verification, health-state and efficient-check design.
+- Complementary-tool responsibility boundaries.
+- Community evidence collection and a procedural method for handling externally supplied hashes and security claims.
+
+Explicitly deferred verification gates (not represented as completed):
+- Independent download and SHA-256 verification of the SQLCipher 4.22.0 AAR, including comparison with the community-reported digest above.
+- Download and inspection of the Tink 1.24.0 published artifact and exact dependency metadata.
+- AAR/JAR contents, native ELF ABI/symbol/dependency/build-ID inspection, 16-KiB alignment checks and source-to-binary correspondence.
+- Reproducible source builds and artifact comparison.
+- Device-level tests for key rotation, recovery, corruption, backup/restore, interruption and concurrency.
+
+These deferred checks are mandatory before any production dependency adoption or release. They are assigned to the later build-and-validation campaign, as authorised by the user; this provisional closeout is not a claim that binary inspection or independent artifact verification has occurred.
+
+No third-party code was copied, no dependency was adopted, no private architecture was disclosed, and no public repository default branch or merge was changed. Stage 3 may now begin under its separately defined scope and review gates.
