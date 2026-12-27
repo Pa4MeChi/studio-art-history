@@ -1,0 +1,166 @@
+# Google Tink Java/Android — Candidate Study 01
+
+**Research date:** 2026-12-27  
+**Candidate:** Tink Java / Android 1.24.0  
+**Pinned source tag:** v1.24.0  
+**Tag commit:** 2454497f60ef85f65888d5ff90a8316c4ce19337  
+**Disposition:** candidate under investigation; not adopted, built, or integrated.
+
+## 1. Purpose and correct scope
+
+Tink is a cryptographic API library that exposes reviewed primitives for authenticated encryption, signatures, MACs, hybrid encryption, deterministic AEAD, streaming AEAD and related operations. It helps applications use cryptographic constructions through safer, higher-level interfaces.
+
+Tink is not a database engine, database page format, general policy/permission manager, OS sandbox, key escrow service or automatic disaster-recovery system. It does not decide which module should be trusted or which operation is authorized. Those are application architecture responsibilities.
+
+SQLCipher and Tink therefore behave differently because their jobs differ:
+- SQLCipher integrates encryption and page authentication into SQLite's database pager/storage path.
+- Tink supplies cryptographic primitives and keyset abstractions that an application applies to selected data, messages, objects, identities or signatures.
+
+They can complement one another, but neither substitutes for the other.
+
+## 2. Pinned source and licensing
+
+- Repository: tink-crypto/tink-java
+- Tag: v1.24.0
+- Tag commit: 2454497f60ef85f65888d5ff90a8316c4ce19337
+- Release shown by GitHub: 2026-10-16.
+- Source LICENSE: Apache License 2.0.
+- Maven Android artifact: com.google.crypto.tink:tink-android:1.24.0.
+- Java core artifact: com.google.crypto.tink:tink:1.24.0.
+
+Apache-2.0 permits source/binary redistribution and modification subject to the licence, copyright, NOTICE (if present), modified-file notices and patent terms. Preserve the actual tag's LICENSE and NOTICE materials and audit bundled/transitive dependencies independently.
+
+## 3. Android compatibility
+
+Google's current setup guide identifies Tink 1.24.0 as current Java/Android release:
+- Tink Android fully supported from API 24;
+- most components expected to work from API 23;
+- JWT uses java.util.Optional and requires API 24 unless desugaring is used;
+- some Streaming AEAD seekable channel APIs require API 24;
+- Google says Android tests run on internal infrastructure.
+
+The user's API 28 baseline and Redmi API 29 exceed the stated full-support minimum. This is a compatibility match, not physical-device runtime proof. The current project JDK 17 exceeds Tink Java's JDK 11 baseline.
+
+## 4. Android artifact dependency observations
+
+The published tink-android:1.24.0 POM identifies Apache-2.0 and these declared dependencies:
+- androidx.annotation:annotation-jvm:1.8.2
+- com.google.code.findbugs:jsr305:3.0.2
+- com.google.code.gson:gson:2.13.2
+- com.google.errorprone:error_prone_annotations:2.41.0
+
+These are the artifact's direct POM dependencies. The fully resolved transitive dependency graph, Android packaging and duplicate-class/size impact must still be resolved and checked against the target build. Do not assume the POM's direct list is the complete dependency tree.
+
+The tink JVM artifact is not automatically interchangeable with tink-android; use the Android artifact for Android integration and verify its source, metadata and API support.
+
+## 5. Primitives and contextual suitability
+
+| Need | Tink primitive | Potential role in our system |
+|---|---|---|
+| Encrypt and authenticate small structured objects | AEAD | Metadata records, scoped tokens or small sensitive payloads |
+| Encrypt large external files/streams | Streaming AEAD | Archive objects or media stored outside the database |
+| Sign manifests or release metadata | Digital Signature | Artifact provenance and update manifest verification |
+| Authenticate messages between peers sharing a secret | MAC | Internal session/message authentication |
+| Encrypt to a recipient's public key | Hybrid Encryption | Controlled exchange where sender should not hold recipient's private key |
+| Deterministic authenticated encryption | Deterministic AEAD | Narrow cases requiring deterministic ciphertext; leaks equality/repetition |
+| Derive pseudorandom scoped identifiers | PRF | Stable but non-reversible identifiers where justified |
+
+The primitive should be selected by the actual data flow and threat model, not because one library offers many choices.
+
+Associated data is authenticated but not encrypted. It can bind ciphertext to object ID, module ID, record type, version and tenant/context. Do not place secrets in AAD. AAD must be canonical, versioned and reconstructed exactly during decryption.
+
+Streaming AEAD is relevant for large external objects. It encrypts in segments bound to stream position; segments cannot be freely reordered or transplanted. Modifying an object requires re-encrypting the stream. This is a poor fit for random in-place edits, but a plausible fit for immutable archive objects. Its AAD is not confidential.
+
+## 6. Keysets, rotation and important wire-format caution
+
+Tink keysets contain multiple keys for one primitive, each with an ID and status, and one primary key used for new operations. Older enabled keys remain available for decrypt/verify during rotation. A safe staged rotation generally distributes the new key to all readers before making it primary for writers.
+
+A key ID/output prefix is a lookup hint, not authenticated proof of which key produced a ciphertext or signature. The prefix can be rewritten. Verification must rely on the actual cryptographic operation and trusted keyset/provenance, not the prefix alone.
+
+Tink's keyset model helps with rotation but does not make key loss recoverable. The application still needs a durable, protected keyset-storage and recovery plan. Keysets must not be stored in cleartext by accident.
+
+## 7. Android Keystore integration: critical finding
+
+The pinned Tink 1.24.0 source contains AndroidKeysetManager, but its own class documentation says it is not recommended and directs users to AndroidKeystore instead.
+
+The warning is consequential:
+- AndroidKeysetManager persists keysets in private SharedPreferences.
+- Its documented opportunistic Android Keystore integration can disable Keystore on self-test/provider failure.
+- In that case, it can store the keyset in cleartext.
+- If an existing master key is present but unusable, it throws rather than safely recreating it, because doing so would strand existing encrypted data.
+- This is not an acceptable silent fallback for our encrypted-storage baseline.
+
+The newer AndroidKeystore class exposes a direct Android Keystore-backed AEAD interface. Its source documentation notes:
+- Android API 23+;
+- its methods are not thread-safe;
+- Android Keystore has limited parallel request capacity;
+- too many concurrent operations may fail;
+- generateNewAes256GcmKey(alias) overwrites an existing key under the same alias;
+- missing or unusable aliases fail rather than recovering old ciphertext.
+
+Consequences:
+1. Never blindly call key generation on an existing alias.
+2. Use explicit alias/version state and serialize or tightly bound concurrent Keystore operations.
+3. Treat missing, invalidated or unusable keys as a lock/quarantine/recovery event.
+4. Never silently fall back to plaintext keyset storage.
+5. Test on actual supported device classes; a library self-test or API level alone does not prove hardware backing or reliability.
+6. Consider direct Android Keystore use for a wrapping key, with Tink keysets stored only as authenticated ciphertext in app-private storage, but validate the exact API and serialization flow before selecting it.
+
+This finding is a reason to study Tink carefully, not a reason to reject its primitives wholesale.
+
+## 8. Key storage, backup, loss and recovery
+
+Android Keystore is designed to keep key material non-exportable and can bind keys to TEE/StrongBox where supported. Hardware security level must be queried; it must not be inferred from Android API level or device brand. StrongBox is optional, slower and supports a narrower algorithm set.
+
+Android Keystore key-use authorizations are fixed at key creation/import. Authentication requirements, biometric invalidation, device-unlock conditions and StrongBox requirements therefore need deliberate policy before key generation.
+
+Potential failure cases:
+- Keystore key unavailable, invalidated, deleted or overwritten;
+- biometric enrollment or lock-screen change under authentication-bound policies;
+- hardware provider/StrongBox unsupported or unavailable;
+- device replacement or restored application data without a usable key;
+- concurrent Keystore operations rejected;
+- encrypted keyset corruption or mismatched master key;
+- rotation interrupted between adding, distributing and promoting a key;
+- old ciphertext retained after key retirement.
+
+A key that becomes unavailable must not be regenerated under the same identity and treated as if old ciphertext remains recoverable. A separate user-controlled recovery/export process may be required for cross-device migration. Backup policy must explicitly account for the fact that encrypted application data and device-bound Keystore keys have different lifecycles.
+
+## 9. Signatures, module identity and cryptographic agility
+
+The module architecture needs several distinct trust layers:
+- release/build signing of artifacts and manifests;
+- installed module identity;
+- peer/session authentication;
+- message integrity/confidentiality;
+- user/device identity and any optional attestation.
+
+Do not embed a private module-signing key in public source or a distributed APK. Android app signing authenticates the app package lineage; it does not automatically give every internal module an independent runtime identity. Runtime module identities may require installation-scoped keys protected by Android Keystore, subject to actual device assurance.
+
+Tink's Java support matrix lists ECDSA, Ed25519, RSA signatures and newer post-quantum signature types (including ML-DSA and SLH-DSA) for Java, but algorithm availability in a library is not equivalent to Android Keystore hardware support. Algorithm/provider, API level, hardware backing, cross-platform interoperability and long-term migration must be tested separately.
+
+A versioned cryptographic profile should declare preferred and accepted suites, minimum security level, key purpose, key ID, provenance, validity and migration/deprecation policy. Negotiation must be authenticated and downgrade-resistant. Do not make one algorithm a permanent hard-coded default, and do not accept arbitrary algorithms from peers.
+
+## 10. SQLCipher and Tink together
+
+Potential division of work:
+- SQLCipher: encrypted relational database pages, journal/WAL pages and structured transactional state.
+- Tink AEAD: small independent encrypted records where field/object-level separation is justified.
+- Tink Streaming AEAD: large immutable external archive objects/media.
+- Tink Digital Signature: signed manifests, provenance records or update packages.
+- Tink MAC: authenticated messages within an established shared-secret session.
+
+Avoid unnecessary double encryption. Avoid storing raw object keys inside SQLCipher rows unless separately wrapped and access-controlled. A database row that references an encrypted object should bind the object's immutable identity, version, digest and encryption profile. The database transaction and object-write transaction need a recoverable staged-write protocol.
+
+## 11. Required next investigations
+
+- Resolve exact Gradle dependency graphs, POM metadata and packaged classes/native libraries.
+- Inspect all source and third-party licences/NOTICE files at pinned tags.
+- Verify release signatures, Maven checksums and artifact-to-source correspondence.
+- Evaluate Tink primitives actually needed by the public module set and compare Java/Android support.
+- Inspect direct AndroidKeystore APIs, key alias semantics, key invalidation, thread limits and hardware-backed assurance.
+- Define key hierarchy, wrapping format, AAD schema, rotation, revocation, backup, restore and user-controlled recovery.
+- Compare SQLCipher v4 stable and v5 RC without production adoption of the RC.
+- Test API 28/29 runtime behaviour and device-specific native/Keystore properties only after design review and explicit test approval.
+
+**Current result:** Tink 1.24.0 is a promising candidate for selected cryptographic primitives and cryptographic agility. AndroidKeysetManager's fallback behaviour is not suitable as an assumed secure default. Tink is not yet selected or adopted.
