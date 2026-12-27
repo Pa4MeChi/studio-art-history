@@ -128,3 +128,78 @@ Avoid double-encrypting all database fields by default. Use a separate object-en
 ## 10. Notice discrepancy to resolve
 
 The Android tag's checked-in LICENSE text carries the copyright range 2008-2023, while Zetetic's current Community Edition guidance specifies the user-facing notice as Copyright (c) 2008-2026, ZETETIC, LLC. Before distribution, reconcile the precise notice and complete license text required for the 4.22.0 package with Zetetic's current official licensing page and the complete dependency/provider notices. Do not silently choose one year range or omit the current vendor requirement.
+
+
+## 11. Exact release tree, submodules and provenance cross-check
+
+The Android tag tree was independently enumerated at commit `3645fc3dd799365fffa611a16132887f479a0631`. It is not sufficient to record only the repository release commit; the nested native sources are fixed by Git submodule gitlinks.
+
+The signed Android release tag:
+- Tag object: `602be79960007865aaae2ffba5c167f14e1d14b0`
+- Tag: `v4.22.0`
+- Target commit: `3645fc3dd799365fffa611a16132887f479a0631`
+- GitHub tag verification: valid.
+- The Android release commit itself is reported unsigned by the GitHub commit-verification endpoint. This is not contradictory: the annotated tag signature authenticates the tag-to-commit reference; the commit object does not itself carry a commit signature.
+
+Exact native submodule gitlinks in that release tree:
+- SQLCipher core: `9c847bda1c2a24f1fdec634399529253163766fc`
+- SQLCipher LibTomCrypt fork: `476a9579ae94f32b9ea9e2747bfb04b302370259`
+
+The SQLCipher core release tag is also a valid signed annotated tag:
+- Tag object: `54a50980874f60f7dc135f0769d99ff1ffd2db9d`
+- Target commit: `9c847bda1c2a24f1fdec634399529253163766fc`
+- GitHub tag verification: valid.
+- The target commit object is reported unsigned. Again, tag signature and commit signature are separate evidence.
+
+The LibTomCrypt fork commit is unsigned according to GitHub's verification endpoint. Its commit metadata identifies an original author dated 2019-10-03 and a Zetetic committer dated 2026-03-11. This is a fixed, reviewable source pin, but it does not have the same signed-tag evidence as the two SQLCipher release tags. Record that difference; do not turn it into an automatic rejection without evaluating the exact source, change history and build artefact correspondence.
+
+The Android release tree is not truncated. Its `.gitmodules` file names only the SQLCipher core and LibTomCrypt submodules. The two exact gitlink SHAs above match the submodule commits fetched independently.
+
+## 12. Native provider scope versus source/build breadth
+
+The pinned SQLCipher core's `src/crypto_libtomcrypt.c` was inspected. Its SQLCipher provider adapter registers and calls:
+- AES cipher descriptor;
+- SHA-512, SHA-256 and SHA-1 hash descriptors;
+- Fortuna PRNG;
+- HMAC;
+- PBKDF2 (PKCS #5 algorithm 2);
+- AES-CBC encrypt/decrypt.
+
+The adapter's reported cipher is AES-256-CBC. The adapter does not call LibTomCrypt's ECC signing functions. This supports the maintainer's statement about the narrow algorithm operations SQLCipher itself invokes through this adapter.
+
+However, the Android `libtomcrypt/Android.mk` source list is much broader than those operations. It lists numerous cipher, hash, MAC, public-key, RSA/ECC, stream-cipher and test-related source files, including `ltc_ecc_mulmod_timing.c`. The file is built as a static library. The final set of object code retained in the published shared library depends on the archive/linker behaviour and build flags; the source list alone does not prove that every listed algorithm is present in the final AAR's `libsqlcipher.so`.
+
+Therefore keep three separate inventories:
+1. source files compiled into the LibTomCrypt static archive;
+2. object members actually pulled into the final shared library;
+3. exported/reachable native symbols and operations available to the application.
+
+The final AAR/native binary inventory is still required before drawing conclusions about binary attack surface, code size or whether unused algorithms are stripped. Do not infer either that every listed algorithm is callable by the app or that all unused code is removed.
+
+The pinned LibTomCrypt fork's LICENSE offers dual terms: public-domain dedication and WTFPL v2. The actual notice/attribution treatment and any upstream/vendor-specific obligations must be included in the full component notice audit. SQLCipher core also carries a separate SQLite public-domain notice and an autosetup BSD-style build-script licence. These must not be collapsed into one generic "SQLCipher BSD" label.
+
+## 13. Build-system provenance and reproducibility observations
+
+The exact Android v4.22.0 source tree declares:
+- Android Gradle Plugin 9.3.0;
+- KSP 2.3.10;
+- Gradle wrapper 9.5.0, with a pinned distribution SHA-256 in its wrapper properties;
+- Gradle daemon JVM toolchain version 25;
+- Java compile toolchain 17;
+- Android NDK 25.2.9519653;
+- minSdk 23 and compile/target SDK 36;
+- AndroidX SQLite 2.7.0.
+
+The vendor source-build environment is not automatically the consumer's minimum toolchain. In particular, consuming a published AAR does not require reproducing every plugin used to build the vendor's source project. Nevertheless, a source rebuild intended to reproduce the release must account for its wrapper, daemon JDK, AGP, KSP, JDK toolchain, NDK, submodules, generated amalgamation and environment.
+
+The SQLCipher Android Gradle task can generate SQLite/SQLCipher amalgamation files from the pinned core submodule when generated files are absent. Its generation task runs the core configure script with `--with-tempstore=yes --disable-tcl`, then make targets to generate `sqlite3.c` and `sqlite3.h`. This is a material build input, not just a convenience script. A reproducible source build must pin and verify the generated outputs and the exact configure/build environment.
+
+The Android native build sets 16-KiB maximum and common page-size linker flags and enables flexible page sizes. This is relevant to modern Android packaging and should be preserved in any independently reproduced build unless a deliberate, tested change is made.
+
+No vendor source build was executed during this inspection. No AAR was downloaded, unpacked or inspected. The source and dependency investigation remains open.
+
+## 14. Licensing notice reconciliation — refined
+
+The checked Android tag's root LICENSE carries `Copyright (c) 2008-2023, ZETETIC LLC`. The pinned SQLCipher core tree's LICENSE carries `Copyright (c) 2025, ZETETIC LLC`. Zetetic's current Community Edition licensing page specifies the user-facing notice `Copyright (c) 2008-2026, ZETETIC, LLC` and explicitly requires the complete license text plus additional notices for integrated/dependent components.
+
+These are three distinct observed texts from three distinct locations. The exact required distribution notice must be confirmed against the current official Community Edition instructions and package composition. Do not assume the Android root LICENSE alone is the complete notice set, and do not silently rewrite upstream licence files. Keep verbatim upstream texts in the research evidence and prepare the product's consolidated user-accessible notices only after the full dependency inventory is complete.
