@@ -174,3 +174,24 @@ The user's approval authorizes Stage 3 to begin. Stage 3 scope is limited to ind
 - avoid private FLL/Heritage Vault identifiers, architecture or material in this public repository.
 
 Stage 3 is authorized to start, but its code is not yet claimed to exist or pass tests. No default-branch merge, public release, credential/permission change or external service deployment is authorized by this stage transition.
+
+
+## 11. Stage 3 first implementation slice — 2026-12-28
+
+Stage 3 has begun in a separate construction branch:
+- Branch: `construction/stage-3-common-types-chronicle-v0.1`
+- Draft PR #2: https://github.com/Pa4MeChi/studio-art-history/pull/2
+- Base: `construction/art-history-foundation-v0.1`
+- The existing foundation PR #1 remains open and unmerged.
+
+Initial source surface:
+- `modules/common-types`: namespaced identifiers, schema versions, provenance, content digests, UTC clock port, typed errors and serialization codec interface.
+- `modules/chronicle`: immutable event envelopes, deterministic digest-input encoding (not a frozen wire format), append/idempotency/atomic-batch contracts, ordered reads and verified-checkpoint recovery contract.
+- Contract tests cover validation, exact-byte digest matching, record invariants, defensive payload copying, ordering, exact replay, idempotency conflict, all-or-none batch rejection and checkpoint recovery.
+- A JDK 17 shell test script and JVM-only GitHub Actions workflow were added. No Android compatibility test is run by that workflow.
+
+Initial language choice: Java 17/JDK-only is provisional for this first portable JVM slice. It is not a final cross-platform language or packaging decision. No external dependency, database, crypto provider, serialization format, network service or persistent journal backend has been selected.
+
+Verification status: the test script has not yet been independently executed in the current environment. A workflow run was not returned when queried for the latest push. Therefore the code is committed for review but is not represented as a passing build. The in-memory journal is a test fixture only and does not establish crash durability, fsync semantics, or filesystem atomicity.
+
+No merge, default-branch change, release, or private-architecture disclosure occurred. Stage 3 remains open; next work is source review, actual test execution, contract edge-case expansion and a decision on whether the initial Java/JVM surface should remain or be replaced before additional modules depend on it.
