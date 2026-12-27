@@ -15,3 +15,25 @@ Initial findings:
 - SQLCipher Community licensing requires accessible BSD-style notices; Tink is Apache-2.0. Full transitive/native dependency and notice audits remain open.
 
 No dependency is adopted, no module implemented, and no tests executed. The implementation gate remains closed until Stage 2 research and cross-checking are reviewed and accepted.
+
+
+## Tink alias and fallback contextual review — 2026-12-27
+
+The pinned Tink v1.24.0 source was inspected directly for AndroidKeysetManager, AndroidKeystore and AndroidKeystoreKmsClient. The candidate study now records the exact call paths and source blob hashes.
+
+Key distinction:
+- AndroidKeystore.generateNewAes256GcmKey(alias) is a low-level destructive replacement operation if that alias already exists.
+- AndroidKeysetManager's first-use flow does not blindly overwrite an existing alias. Its KMS client checks hasKey(alias) and generates only when absent.
+- If a newly generated key cannot be used, AndroidKeysetManager can disable Keystore and persist the Tink keyset in cleartext. If an existing alias is present but unusable, it throws rather than replacing the key.
+- Existing-keyset reads include a legacy cleartext parse fallback; this is separate from alias creation and must be evaluated independently.
+- Android's KeyGenParameterSpec.Builder requires a non-null, non-empty alias. The alias is an identifier for a Keystore entry, not a data slot or empty key. The named entry in the Tink helper is a 256-bit AES-GCM key.
+
+Contextual disposition:
+- Do not reject the primitive library because one low-level method supports overwrite.
+- Do not accept silent plaintext fallback where confidentiality is an invariant.
+- Preserve performance with prevalidated typed records, separate accepted/held queues, bounded validation and retries, rate limits, and independent continuation of unrelated safe work.
+- Do not turn suspicious inputs into silent null/default values. Quarantine with minimal redacted evidence and controlled recheck to avoid both injection and destructive false positives.
+- Never allow untrusted input to choose or overwrite trusted aliases.
+- Treat key replacement as a versioned migration/rotation transaction with verification before promotion and retirement.
+
+No implementation, dependency adoption, device testing, or selection decision has occurred. Stage 2 remains open.
