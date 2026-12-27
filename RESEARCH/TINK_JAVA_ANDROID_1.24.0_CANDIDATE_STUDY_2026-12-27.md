@@ -3,7 +3,8 @@
 **Research date:** 2026-12-27  
 **Candidate:** Tink Java / Android 1.24.0  
 **Pinned source tag:** v1.24.0  
-**Tag commit:** 2454497f60ef85f65888d5ff90a8316c4ce19337  
+**Annotated tag target commit:** e0367100a393d8d08bdd9a24a3c33d9d3fa1001b  
+**Immediate parent / version-tagging commit:** 2454497f60ef85f65888d5ff90a8316c4ce19337  
 **Disposition:** candidate under investigation; not adopted, built, or integrated.
 
 ## 1. Purpose and correct scope
@@ -204,3 +205,22 @@ Avoid unnecessary double encryption. Avoid storing raw object keys inside SQLCip
 - Test API 28/29 runtime behaviour and device-specific native/Keystore properties only after design review and explicit test approval.
 
 **Current result:** Tink 1.24.0 is a promising candidate for selected cryptographic primitives and cryptographic agility. AndroidKeysetManager's fallback behaviour is not suitable as an assumed secure default. Tink is not yet selected or adopted.
+
+
+## 12. Exact tag and source provenance cross-check
+
+A direct Git reference inspection identified an important precision correction to the initial record.
+
+- Tag ref: `refs/tags/v1.24.0`
+- Annotated tag object: `284b678cb7bd017236a93f996309e5a80205b91d`
+- Tag object points to commit: `e0367100a393d8d08bdd9a24a3c33d9d3fa1001b`
+- Immediate parent / version-tagging commit: `2454497f60ef85f65888d5ff90a8316c4ce19337`
+- Tag object's GitHub verification: unsigned / unverified.
+- Target commit's GitHub verification: unsigned / unverified.
+- The target commit message is "Update encrypted Maven Central Token"; it is a child of the version-tagging commit. The release tag therefore includes this follow-up commit, not merely the parent version-tagging commit.
+
+The earlier study metadata identified `2454497...` as the tag commit. That was imprecise. The exact annotated tag target is now corrected to `e036710...`; `2454497...` is retained as its immediate parent and the commit that updated the version metadata. Files fetched using the `v1.24.0` tag ref were read from the actual tag target.
+
+This does not establish that the release is malicious or unusable. It means the tag does not provide a verified cryptographic signature through GitHub's verification result. The exact source tree remains content-addressed by its commit/tree/blob SHAs, but artifact-to-source correspondence and Maven publication provenance require separate verification. Do not equate a Git SHA with a publisher signature or assume that the Maven artifact was built from this exact tree without evidence.
+
+The repository root at the pinned tag includes Apache-2.0 LICENSE material. No separate root NOTICE file appeared in the inspected root tree. The full licence/notice inventory still needs to cover source-level embedded notices and transitive/packaged dependencies.
