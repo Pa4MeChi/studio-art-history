@@ -123,3 +123,8 @@ Avoid double-encrypting all database fields by default. Use a separate object-en
 - Test on API 28/29 and physical Redmi only after research, design and explicit test approval.
 
 **Current result:** SQLCipher Android 4.22.0 is a plausible candidate for encrypted structured persistence. It is not yet selected or adopted.
+
+
+## 10. Notice discrepancy to resolve
+
+The Android tag's checked-in LICENSE text carries the copyright range 2008-2023, while Zetetic's current Community Edition guidance specifies the user-facing notice as Copyright (c) 2008-2026, ZETETIC, LLC. Before distribution, reconcile the precise notice and complete license text required for the 4.22.0 package with Zetetic's current official licensing page and the complete dependency/provider notices. Do not silently choose one year range or omit the current vendor requirement.
