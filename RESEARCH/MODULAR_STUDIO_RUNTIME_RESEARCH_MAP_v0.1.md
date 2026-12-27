@@ -1,0 +1,124 @@
+# Modular Studio Runtime Research Map v0.1
+
+**Status:** Research and architecture map only. No dependency has been adopted and no production code is claimed.
+
+This document maps public engineering work that may inform a modular, locally capable art-history learning environment. The module names below are project-local pseudonyms. They deliberately describe reusable responsibilities rather than mirror another project's private naming or internal topology.
+
+## 1. Design boundary
+
+The repository's primary purpose remains source-backed art-history knowledge. Runtime experiments must remain separable from the research corpus so that:
+- knowledge records can be consumed by more than one application;
+- runtime modules can be tested and reused independently;
+- model providers can be replaced without changing the knowledge schema;
+- network access is optional and policy-controlled;
+- private user data and local notes remain local by default;
+- no private third-party architecture, unpublished design or non-public material is copied into this public repository.
+
+The first implementation target is a small, auditable local foundation, not a general-purpose autonomous agent.
+
+## 2. Proposed pseudonymous module map
+
+| Public module alias | Responsibility | Stable boundary |
+|---|---|---|
+| common-types | IDs, versioned records, errors, clocks, provenance and serialization contracts | Platform-neutral data contracts |
+| chronicle | Operational event journal, session checkpoints, idempotency and recovery metadata | Append-only journal port plus durable adapter |
+| folio | Curated knowledge records, encrypted archive objects, content digests and provenance | Archive API with explicit read/write capabilities |
+| arbiter | Deterministic policy evaluation, consent checks, decision records and capability issuance | Pure policy core; no direct storage or network access |
+| atelier-runtime | Local event routing, task coordination, lifecycle and recovery orchestration | Depends on contracts; invokes policy and storage ports |
+| relay | Optional external model/provider and network adapters | Explicit allow-list, timeouts, quotas and auditable requests |
+| vision-workbench | Image metadata, geometry, colour, vector/raster adapters and visual-analysis interfaces | Independent visual ports; no authority over archive or policy |
+| model-bridge | Model discovery, tokenizer/runtime metadata, inference adapters and evaluation harness | Provider-neutral request/response contract |
+
+These are conceptual boundaries. Their package layout and dependency direction must be confirmed by dependency-graph tests before implementation.
+
+## 3. Public repositories worth studying
+
+### Shell, tool execution and sandbox boundaries
+
+- [openai/codex](https://github.com/openai/codex) — a substantial Rust implementation worth studying for shell discovery, command construction, process execution, execution policy, filesystem sandboxing, network policy and approval boundaries. Useful starting files include codex-rs/core/src/shell.rs, codex-rs/core/src/exec.rs, codex-rs/core/src/exec_policy.rs, codex-rs/exec-server/src/process_sandbox.rs and codex-rs/exec-server/src/fs_sandbox.rs.
+- [openai/openai-agents-python](https://github.com/openai/openai-agents-python) — inspect ShellTool, ApplyPatchTool, approval flow, hosted-container execution and sandbox clients. Its documentation is especially useful because it distinguishes the tool-call protocol from the executor and isolation environment. Local shell approval is not itself a sandbox; the executor must enforce isolation. The documented Unix-local Linux backend adds no OS-level confinement.
+- [openai/openai-agents-js](https://github.com/openai/openai-agents-js) — candidate for comparing provider-neutral orchestration and tool interfaces with the Python SDK. Inspect current API and licence before use.
+- [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) — examples of tool servers and protocol boundaries; treat each server's permissions, maintenance and security independently.
+
+**Adaptation principle:** implement a narrow command-execution port, not a shell that accepts arbitrary model-generated strings with ambient application privileges. Separate command intent, policy decision, executor, OS sandbox, output limits, cancellation, audit record and human approval. Default to no network and no host-wide filesystem access. A working directory is not a security boundary.
+
+### Encryption and durable storage
+
+- [sqlcipher/sqlcipher-android](https://github.com/sqlcipher/sqlcipher-android) — current Android SQLCipher implementation, intended as the long-term replacement for the older android-database-sqlcipher library. Its current README documents Android API 23+ and ARM/x86 ABIs. Current Community Maven coordinates shown in the README are net.zetetic:sqlcipher-android:4.22.0@aar plus androidx.sqlite:sqlite:2.7.0. This is a candidate, not an adopted dependency.
+- [sqlcipher/sqlcipher](https://github.com/sqlcipher/sqlcipher) — underlying encrypted SQLite implementation and security model.
+- [tink-crypto/tink-java](https://github.com/tink-crypto/tink-java) — Java cryptographic APIs. The Android Keystore integration exposes AEAD operations and documents API 23+ support. The latest release observed during this research is 1.24.0; pin and review the exact release before any use.
+- [google/tink](https://github.com/google/tink) — broader Tink source and design history; prefer the maintained Java repository for Android integration research.
+
+**Layering principle:** SQLCipher can encrypt the database as a whole. Tink may add envelope encryption to selected exported objects, attachments or independently portable records, using authenticated associated data and a key-encryption key protected by Android Keystore. Do not blindly encrypt every database page twice. Define key rotation, backup/restore, key loss, migration and recovery before selecting the combination. Tink is a cryptographic library, not a complete key-management service or database.
+
+### Model definitions, weights and inference
+
+- [huggingface/transformers](https://github.com/huggingface/transformers) — model-definition framework covering text, vision, audio, video and multimodal models, and supporting both inference and training/fine-tuning.
+- [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) — local inference runtime, GGUF model format, conversion and quantization tooling. Useful for studying CPU/edge execution and memory trade-offs.
+- [QwenLM/Qwen3](https://github.com/QwenLM/Qwen3) and [QwenLM/Qwen3-VL](https://github.com/QwenLM/Qwen3-VL) — language and vision-language model families. Individual Hugging Face checkpoints expose their own model cards and licence metadata; for example, the Qwen3-VL 2B and 8B Instruct cards observed here state Apache-2.0. Verify the exact checkpoint, files and terms rather than assuming the entire family shares one licence.
+- [mistralai](https://github.com/mistralai) — inspect current model repositories individually. Mistral checkpoints may use Apache-2.0 or a model-specific open-weight licence; these are not interchangeable.
+- [Google Gemma models](https://huggingface.co/google) — open-weight model family with Google usage terms; access and use are subject to the model-specific terms, not a blanket assumption of Apache licensing.
+- [llama.cpp model documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/models.md) — model-format and local-runtime compatibility guidance.
+
+**Important distinction:** model weights are learned numerical parameters, not a retrievable memory store. A tokenizer maps text to token IDs; the model architecture defines computation; weights encode learned statistical parameters; an inference runtime executes the model; a curated knowledge base supplies inspectable, updateable and citable facts. These layers must not be conflated.
+
+A model can be used as a language-generation or visual-language component through a provider adapter. It does not become a dependable art-history teacher merely because its weights are available. Teaching quality needs source-grounded knowledge, deterministic rules, evaluation examples, uncertainty handling and a pedagogy layer.
+
+## 4. Art-history knowledge and training-data path
+
+Build the knowledge base first as structured, source-linked records:
+- people, works, places, periods, movements, materials, pigments, techniques and institutions;
+- separate verified fact, scholarly interpretation, contested attribution and unknown;
+- source URL, author/institution, publication date, access date, licence/rights statement, source excerpt location and confidence;
+- links between a record and its evidence, not unsupported generated summaries.
+
+For visual material, prioritize institutional open-access/public-domain collections and explicitly licensed image datasets. Keep image rights and metadata attached to each asset. For books, catalogues and documentary material, use public-domain, openly licensed or specifically permitted material. Public availability does not automatically grant permission to reproduce, scrape, train on or redistribute a work. Do not ingest full copyrighted books or restricted media by default.
+
+A future model-data pipeline should separate:
+1. source discovery and rights screening;
+2. metadata and provenance capture;
+3. OCR/transcription where lawful;
+4. normalization and deduplication;
+5. annotation by trained reviewers;
+6. training/validation/test separation;
+7. benchmark creation and evaluation;
+8. model or adapter training only after dataset rights and quality gates pass.
+
+Retrieval over a curated corpus is likely to be the first useful capability. Fine-tuning or training a vision-language model is a later, separate research programme with substantial compute, rights, evaluation and maintenance costs.
+
+## 5. Initial build order
+
+1. common-types: provenance-aware record types, IDs, versioning and errors.
+2. chronicle: a minimal durable journal interface and test implementation; define crash-safe transaction semantics before choosing storage.
+3. folio: source-backed knowledge record format and encrypted-object interface.
+4. arbiter: deterministic policy and capability contracts.
+5. atelier-runtime: local coordination using only the contracts above.
+6. relay: a disabled-by-default external adapter boundary.
+7. model-bridge: provider-independent inference contracts and a model evaluation harness.
+8. vision-workbench: independently testable visual-data and drawing interfaces.
+
+Do not begin by integrating a remote model or enabling external routing. First make local data flow, authority, provenance, interruption recovery and test seams explicit.
+
+## 6. Acceptance gates before adopting any borrowed code
+
+For each candidate repository or release, record:
+- exact repository URL, commit/tag and retrieval date;
+- maintainer activity, release cadence, security advisories and open critical issues;
+- licence of the repository, individual files, dependencies and model weights;
+- provenance and whether the source is upstream or a fork;
+- API/ABI, Android minimum SDK, Kotlin/JVM, Gradle and native ABI compatibility;
+- transitive dependencies, checksums/signatures and supply-chain evidence;
+- privacy, network, filesystem and credential behaviour;
+- tests actually run and the exact environment/evidence;
+- reason to adopt, independently reimplement, defer or reject.
+
+No code is copied solely because a repository is popular. No candidate is approved by this map.
+
+## 7. Current state
+
+- Research branch only; no dependency added.
+- No model weights downloaded.
+- No dataset harvested.
+- No external provider configured.
+- No production module implemented or tested.
+- Next useful work: inspect the selected repositories at pinned commits and extract small, independently testable patterns into this repository under its own licence and provenance records.
