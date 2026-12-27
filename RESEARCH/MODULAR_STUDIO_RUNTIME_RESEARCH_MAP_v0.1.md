@@ -195,3 +195,16 @@ Initial language choice: Java 17/JDK-only is provisional for this first portable
 Verification status: the test script has not yet been independently executed in the current environment. A workflow run was not returned when queried for the latest push. Therefore the code is committed for review but is not represented as a passing build. The in-memory journal is a test fixture only and does not establish crash durability, fsync semantics, or filesystem atomicity.
 
 No merge, default-branch change, release, or private-architecture disclosure occurred. Stage 3 remains open; next work is source review, actual test execution, contract edge-case expansion and a decision on whether the initial Java/JVM surface should remain or be replaced before additional modules depend on it.
+
+
+### Stage 3 contract test evidence — 2026-12-28
+
+The JVM-only GitHub Actions run completed successfully:
+- Workflow: `Stage 3 JVM contracts`
+- Run ID: `52180976236`
+- Tested commit: `74f0481cfb3f676f0d7a81bea5147757197e68d3`
+- Compiler: `javac 17.0.21.1`
+- Output: `common-types contract tests: PASS`; `chronicle contract tests: PASS`
+- Run record: https://github.com/Pa4MeChi/studio-art-history/actions/runs/52180976236
+
+The workflow is JVM contract testing only. It does not test Android compatibility, persistent storage, crash durability, cryptographic security, or platform adapters. PR #2 remains draft and unmerged. Review is still required before expanding the module surface or making the initial language choice permanent.
