@@ -152,3 +152,25 @@ Stage 2 has begun with:
 Initial candidate versions are SQLCipher Android Community 4.22.0 and Tink Java/Android 1.24.0. Neither is adopted. The full dependency/native SBOM, licence notices, artifact provenance, key lifecycle and runtime compatibility remain under investigation. SQLCipher 5.0.0-rc.1 is research-only and not a production candidate.
 
 Implementation of `common-types` and `chronicle` remains blocked until Stage 2 is complete and reviewed.
+
+
+## 10. Stage 2 provisional acceptance and Stage 3 authorization — 2026-12-28
+
+Stage 2 has been provisionally accepted and closed at the research/design level at the user's explicit direction. The closeout and limitations are recorded in:
+- `RESEARCH/STAGE_2_SQLCIPHER_TINK_RESEARCH_LOG_2026-12-27.md`
+- `RESEARCH/STAGE_2_ARTIFACT_PROVENANCE_CHECKPOINT_2026-12-27.md`
+
+The outstanding artifact gates are deliberately deferred to the build-and-validation campaign: independent retrieval and hashing of the exact SQLCipher AAR and Tink JAR, package inspection, native ELF analysis, 16-KiB alignment checks, source-to-binary correspondence and reproducibility work. No production dependency adoption is permitted until those gates and the relevant acceptance tests pass.
+
+The user's approval authorizes Stage 3 to begin. Stage 3 scope is limited to independently testable `common-types` and `chronicle` foundations. Work must:
+- begin with contract and dependency-boundary design, then implement only the minimum justified surface;
+- keep platform-neutral types free of Android imports;
+- define stable IDs, versioning, provenance, typed errors, clock/time semantics and serialization rules;
+- define journal event identity, ordering, idempotency, append semantics, checkpointing, interruption recovery and retention boundaries;
+- include deterministic unit/property tests and failure-injection tests for duplicate events, interrupted writes, malformed records, ordering and recovery;
+- record exact dependency versions, licences and provenance before adding dependencies;
+- avoid choosing SQLCipher or Tink as runtime dependencies merely because Stage 2 studied them;
+- avoid implementing folio, arbiter, runtime coordination, relay, model or vision modules in this stage;
+- avoid private FLL/Heritage Vault identifiers, architecture or material in this public repository.
+
+Stage 3 is authorized to start, but its code is not yet claimed to exist or pass tests. No default-branch merge, public release, credential/permission change or external service deployment is authorized by this stage transition.
