@@ -95,18 +95,58 @@ The newer AndroidKeystore class exposes a direct Android Keystore-backed AEAD in
 - its methods are not thread-safe;
 - Android Keystore has limited parallel request capacity;
 - too many concurrent operations may fail;
-- generateNewAes256GcmKey(alias) overwrites an existing key under the same alias;
+- the low-level generateNewAes256GcmKey(alias) method overwrites an existing key under the same alias;
 - missing or unusable aliases fail rather than recovering old ciphertext.
 
+An important distinction is required: the overwrite warning belongs to the low-level AndroidKeystore key-generation method. AndroidKeysetManager's own first-use path calls AndroidKeysetManagerKmsClient.generateKeyIfNotExist(), which checks hasKey(alias) and generates only when absent. It does not deliberately overwrite an existing alias in that path. The manager's other documented fallback and cleartext behaviours remain separate concerns.
+
 Consequences:
-1. Never blindly call key generation on an existing alias.
-2. Use explicit alias/version state and serialize or tightly bound concurrent Keystore operations.
-3. Treat missing, invalidated or unusable keys as a lock/quarantine/recovery event.
-4. Never silently fall back to plaintext keyset storage.
-5. Test on actual supported device classes; a library self-test or API level alone does not prove hardware backing or reliability.
-6. Consider direct Android Keystore use for a wrapping key, with Tink keysets stored only as authenticated ciphertext in app-private storage, but validate the exact API and serialization flow before selecting it.
+1. Never infer that every Tink Android API overwrites aliases; trace the exact call path.
+2. Never blindly call the low-level key-generation method on an existing alias.
+3. Use explicit alias/version state and serialize or tightly bound concurrent Keystore operations.
+4. Treat missing, invalidated or unusable keys as a lock/quarantine/recovery event.
+5. Never silently fall back to plaintext keyset storage.
+6. Test on actual supported device classes; a library self-test or API level alone does not prove hardware backing or reliability.
+7. Consider direct Android Keystore use for a wrapping key, with Tink keysets stored only as authenticated ciphertext in app-private storage, but validate the exact API and serialization flow before selecting it.
 
 This finding is a reason to study Tink carefully, not a reason to reject its primitives wholesale.
+
+## 7A. Alias semantics and the contextual meaning of the overwrite warning
+
+The pinned v1.24.0 source was inspected directly at the tag for:
+- AndroidKeysetManager.java (blob SHA 09ce7521bd25bc63abfaf215cd1f44d4fc5a79d4)
+- AndroidKeystore.java (blob SHA 280db39a61e550991d25e766e59b4545cb1952fe)
+- AndroidKeystoreKmsClient.java (blob SHA dc8a2ee88b1e8d64d090084d9b23cbc5d21c9a93)
+
+An Android Keystore alias is a non-empty identifier naming an entry in the Android Keystore. It is not the key bytes, not a payload slot, and not a general-purpose empty placeholder. Android's KeyGenParameterSpec.Builder explicitly requires the alias to be non-null and non-empty. For this Tink helper, the named entry is a 256-bit AES-GCM key configured for encryption and decryption. The key material is held by Android Keystore and is not exposed as ordinary application data.
+
+The overwrite warning describes a destructive replacement of the key entry identified by that alias. It is not a harmless assignment of a null/empty value. If the old key wrapped a Tink keyset, replacing it makes that previously encrypted keyset undecryptable unless an independently designed recovery/rotation path exists. It may be useful for a deliberately disposable test identity or a planned key replacement after all dependent data has been migrated and verified; it is not a safe shortcut for a live wrapping key.
+
+The exact v1.24.0 AndroidKeysetManager flow is contextual:
+- On first use, if the SharedPreferences keyset is absent, it attempts to obtain/create the master key and then creates a new Tink keyset.
+- The KMS client's generateKeyIfNotExist() checks whether the alias exists and only generates when absent.
+- If the alias is newly generated but Keystore self-test/use fails, AndroidKeysetManager can disable Keystore and write the Tink keyset in cleartext. Its isUsingKeystore() method reports whether masterAead is non-null; an application would have to check this explicitly, and a secure design should reject the resulting state rather than proceed as though protection succeeded.
+- If the alias already exists but is unusable, the manager throws rather than replacing it, because old encrypted keysets may depend on it.
+- When reading an existing keyset, the manager attempts Keystore decryption and contains a legacy cleartext parse fallback for compatibility scenarios. That fallback is a distinct risk from alias generation and must be considered independently.
+- The direct AndroidKeystore API is not thread-safe. The KMS client adds its own static lock around some operations, but callers of AndroidKeystore directly must supply their own serialization. The manager's synchronized builder/global lock does not make every direct AndroidKeystore call thread-safe.
+
+The empty-alias hypothesis is resolved for the public Android API: an empty alias is invalid. An alias can be absent from the Keystore, but that is a missing entry, not an empty key. These states must never be conflated.
+
+### Contextual disposition
+
+Do not reject Tink or its direct Keystore adapter solely because the low-level API permits overwrite. Also do not adopt AndroidKeysetManager's fallback merely because it preserves forward progress. Its performance/convenience objective does not satisfy our required confidentiality invariant if keyset material is silently written in cleartext.
+
+The candidate strategy is to preserve fast paths without weakening the invariant:
+- Predefine typed records for expected operations, module identity, key aliases, key purpose, key profile/version and health evidence.
+- Distinguish accepted/active values from held, unknown, malformed, duplicate, stale and rejected values. A missing or invalid value is not silently converted to a valid-looking null/default.
+- Keep separate bounded queues/ledgers for accepted work and quarantined/held observations. The operational path can continue for independent safe work while a suspect item is isolated.
+- Use a cheap deterministic validation gate before expensive cryptographic or storage operations; then authenticate and revalidate at the enforcement boundary.
+- Rate-limit and bound parsing, retries, queue depth and expensive verification to reduce brute-force/resource-exhaustion exposure.
+- Treat false positives as recoverable review states, not silent data deletion. Preserve minimal redacted evidence and provide a controlled recheck/release path.
+- Do not allow an untrusted input to choose or overwrite a trusted alias. Alias allocation must be deterministic from trusted installation/module/key-purpose state or use a collision-resistant generated identifier with a durable registry and explicit lifecycle.
+- Key replacement is a rotation/migration transaction: create a new versioned alias, validate it, rewrap dependent keysets/data, verify all required reads, atomically promote the new version, retain the old key for the defined recovery window, and only then retire it.
+
+This is a provisional contextual assessment, not a selection decision. Exact alias lifecycle, AndroidKeysetManager compatibility fallback, key metadata inspection, concurrency and device-specific failure modes remain in the Stage 2 investigation.
 
 ## 8. Key storage, backup, loss and recovery
 
