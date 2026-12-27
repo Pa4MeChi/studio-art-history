@@ -122,3 +122,14 @@ No code is copied solely because a repository is popular. No candidate is approv
 - No external provider configured.
 - No production module implemented or tested.
 - Next useful work: inspect the selected repositories at pinned commits and extract small, independently testable patterns into this repository under its own licence and provenance records.
+
+
+## 8. Execution-boundary research update — 2026-12-27
+
+The Codex investigation has been extended beyond the initial source inspection. See:
+- `RESEARCH/CODEX_POLICY_AND_PLATFORM_ENFORCEMENT_DEEP_DIVE_2026-12-27.md`
+- `RESEARCH/EXECUTION_BOUNDARY_SPECIFICATION_DRAFT_v0.1.md`
+
+The draft introduces a **Liaison & Assurance Desk** as a reception/verification coordinator. It checks caller identity, declared purpose, exact operation/call value, evidence, policy provisions, sequence and backend enforcement before requesting a narrowly scoped capability. A purpose statement is not authorization. Unresolved requests remain quarantined; no token reaches an executor until all mandatory gates pass. The desk cannot grant itself authority or replace deterministic policy and OS enforcement.
+
+Stage 1 remains open. Stage 2 follows after the execution-boundary specification and remaining platform review are reconciled. No `common-types` or `chronicle` implementation has started.
