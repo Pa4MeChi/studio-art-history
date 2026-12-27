@@ -120,9 +120,9 @@ public final class CommonTypes {
     public static final class CodecException extends Exception {
         private final ErrorCode code;
         public CodecException(ErrorCode code, String message) { super(message); this.code = Objects.requireNonNull(code); }
-        public CodecException(StudioError.Code code, String message, Throwable cause) {
+        public CodecException(ErrorCode code, String message, Throwable cause) {
             super(message, cause); this.code = Objects.requireNonNull(code);
         }
-        public StudioError.Code code() { return code; }
+        public ErrorCode code() { return code; }
     }
 }
