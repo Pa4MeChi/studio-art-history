@@ -133,3 +133,22 @@ The Codex investigation has been extended beyond the initial source inspection. 
 The draft introduces a **Liaison & Assurance Desk** as a reception/verification coordinator. It checks caller identity, declared purpose, exact operation/call value, evidence, policy provisions, sequence and backend enforcement before requesting a narrowly scoped capability. A purpose statement is not authorization. Unresolved requests remain quarantined; no token reaches an executor until all mandatory gates pass. The desk cannot grant itself authority or replace deterministic policy and OS enforcement.
 
 Stage 1 remains open. Stage 2 follows after the execution-boundary specification and remaining platform review are reconciled. No `common-types` or `chronicle` implementation has started.
+
+
+## 9. Stage 1 closeout and Stage 2 opening — 2026-12-27
+
+Stage 1 is complete at the specification-research level. The consolidated research baseline is:
+- `RESEARCH/EXECUTION_BOUNDARY_SPECIFICATION_v0.2.md`
+
+It settles the minimum portable call envelope, LAD reception/assurance sequence, quarantined token lifecycle, scoped capabilities, executor revalidation, platform capability declarations, module self-integrity/health negotiation, self-stop/quarantine behaviour, cryptographic agility and conformance-test baseline. It is a research specification, not implemented code or independent penetration-test evidence.
+
+The specification also distinguishes Codex's purpose: Codex is a coding/execution agent whose sandbox constrains spawned work and whose approval policy determines when extra permission is needed. Its mechanisms are useful references but not a complete architecture for our modular hybrid system.
+
+Stage 2 has begun with:
+- `RESEARCH/SQLCIPHER_ANDROID_4.22.0_CANDIDATE_STUDY_2026-12-27.md`
+- `RESEARCH/TINK_JAVA_ANDROID_1.24.0_CANDIDATE_STUDY_2026-12-27.md`
+- `RESEARCH/STAGE_2_SQLCIPHER_TINK_RESEARCH_LOG_2026-12-27.md`
+
+Initial candidate versions are SQLCipher Android Community 4.22.0 and Tink Java/Android 1.24.0. Neither is adopted. The full dependency/native SBOM, licence notices, artifact provenance, key lifecycle and runtime compatibility remain under investigation. SQLCipher 5.0.0-rc.1 is research-only and not a production candidate.
+
+Implementation of `common-types` and `chronicle` remains blocked until Stage 2 is complete and reviewed.
