@@ -44,3 +44,34 @@ Maven Central's package record identifies com.google.crypto.tink:tink-android:1.
 7. Only after these checks, continue the key hierarchy, alias lifecycle, rotation, recovery, corruption and backup/restore investigation.
 
 No source code has been copied, no artifact executed, no dependency added, no model weights downloaded and no implementation begun.
+
+
+## Community verification update — 2026-12-28
+
+The exact SHA-256 string above was searched independently across indexed public sources. The matching occurrence located was the original Zetetic Community discussion author’s post. No independent second-party recomputation or publisher-issued checksum record matching this digest was located in the searches performed.
+
+The string is syntactically a 64-character hexadecimal SHA-256 digest. Syntax is not verification. It remains an attributed community-supplied value, not an authenticated publisher checksum and not an independently confirmed digest.
+
+The maintainer's reply in the same discussion states that SQLCipher's LibTomCrypt provider use does not call the vulnerable ECDSA signing implementation. This is primary vendor applicability evidence, but does not prove the final AAR's native linkage or replace binary inspection.
+
+A separate release-signature discussion records the maintainer's confirmation that the 4.22.0 tag was signed with the vendor's release-signing key. The current GitHub release page reports the tag as verified (key ID `0CB99EE267FD0322`). Tag-signature verification authenticates the tagged source reference, not the Maven AAR bytes.
+
+Additional learning sources located:
+- Official Android implementation: https://github.com/sqlcipher/sqlcipher-android
+- SQLCipher core: https://github.com/sqlcipher/sqlcipher
+- Upstream Android tests: https://github.com/sqlcipher/sqlcipher-android-tests
+- Upstream-associated connection-pooling reproducer: https://github.com/sqlcipher/sqlcipher-android-connection-pooling-test
+- Legacy Android binding: https://github.com/sqlcipher/android-database-sqlcipher
+- Signal's light fork (older visible README version): https://github.com/signalapp/sqlcipher-android
+- Swift source integration: https://github.com/skiptools/swift-sqlcipher
+- Upstream Room transaction/connection-pooling issue #102: https://github.com/sqlcipher/sqlcipher-android/issues/102
+
+These repositories and discussions are learning/reference evidence only. None establishes independent verification of the 4.22.0 Maven AAR hash.
+
+The existing vendor forum topic already asks the maintainers the relevant CVE applicability and artifact questions. No duplicate public issue was opened. The thread should be revisited for later independent confirmations.
+
+## Provisional disposition — 2026-12-28
+
+At the user's explicit direction, Stage 2 is provisionally closed at the research/design level. The artifact retrieval and binary inspection gates remain open and are deferred to the authorised build-and-validation campaign. This is not a claim that the AAR or Tink JAR has been downloaded, inspected, hashed or reproduced.
+
+Before production adoption/release, independently obtain and hash the exact publisher artifacts; inspect the AAR's native libraries and ABI contents; verify ELF metadata, symbols, dependencies, build IDs and 16-KiB alignment; reconcile source/build inputs; and inspect the Tink artifact and dependency metadata. Keep the reported community digest as secondary attributed evidence until independently matched.
