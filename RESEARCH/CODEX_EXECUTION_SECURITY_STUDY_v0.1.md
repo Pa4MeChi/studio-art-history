@@ -174,3 +174,18 @@ No Codex source is copied into this repository. We are recording independently e
 - No source copied, no binary executed, no dependency added.
 - No project module implemented or tested.
 - Stage 1 remains in progress pending deeper review of policy parsing, sandbox transformation tests, platform backends and the exact minimal contract.
+
+
+## 10. Follow-up deep dive
+
+The investigation was extended at the same pinned revision. The follow-up records:
+- constrained Starlark policy parsing and validation of rule examples;
+- POSIX shell command-segment parsing and its explicit rejection of unsupported syntax;
+- separate PowerShell parsing and conservative opaque-command fallback;
+- aggregation of every parsed segment, with the most restrictive decision prevailing;
+- sandbox policy normalization/intersection tests, including deny preservation, symlinks, globs and cwd materialization;
+- Linux Bubblewrap/seccomp/namespaces, macOS Seatbelt and Windows sandbox/token backend differences.
+
+See `RESEARCH/CODEX_POLICY_AND_PLATFORM_ENFORCEMENT_DEEP_DIVE_2026-12-27.md` for the detailed source study and `RESEARCH/EXECUTION_BOUNDARY_SPECIFICATION_DRAFT_v0.1.md` for our independently expressed draft.
+
+**Updated disposition:** Stage 1 is materially advanced but remains in progress. The execution-boundary specification is a draft, not an accepted final contract. Stage 2 SQLCipher/Tink research follows after the remaining Stage 1 review is reconciled. No module implementation has begun.
