@@ -37,3 +37,20 @@ Contextual disposition:
 - Treat key replacement as a versioned migration/rotation transaction with verification before promotion and retirement.
 
 No implementation, dependency adoption, device testing, or selection decision has occurred. Stage 2 remains open.
+
+
+## SQLCipher v4.22.0 release-tree and provider audit — 2026-12-27
+
+The exact Android release tree was enumerated and both submodule gitlinks were checked against their repositories:
+- Android signed annotated tag `v4.22.0` targets commit `3645fc3dd799365fffa611a16132887f479a0631`; tag object `602be79960007865aaae2ffba5c167f14e1d14b0` verifies valid.
+- SQLCipher core signed annotated tag `v4.22.0` targets commit `9c847bda1c2a24f1fdec634399529253163766fc`; tag object `54a50980874f60f7dc135f0769d99ff1ffd2db9d` verifies valid.
+- The Android release tree pins the exact SQLCipher core and LibTomCrypt gitlinks. The LibTomCrypt fork commit is `476a9579ae94f32b9ea9e2747bfb04b302370259`, which GitHub reports unsigned. This is a provenance distinction to investigate, not an automatic rejection.
+- The Android release commit itself is also reported unsigned, while its annotated tag verifies. A valid signed tag authenticates the tag-to-commit reference; it does not mean the target commit object is independently signed.
+
+The pinned SQLCipher core LibTomCrypt adapter registers and calls AES, SHA-512/SHA-256/SHA-1, Fortuna, HMAC, PBKDF2 and AES-CBC. The Android LibTomCrypt static-library build source list is substantially broader, including public-key and ECC-related sources. The final linked shared-object contents and exported/reachable symbols cannot be inferred from that source list; AAR/native binary inspection is still required.
+
+The pinned LibTomCrypt fork LICENSE offers public-domain and WTFPL v2 terms. SQLCipher core has a separate SQLite public-domain notice and BSD-style build-script licensing. The Android root LICENSE (2008-2023), SQLCipher core LICENSE (2025) and Zetetic current Community guidance (2008-2026 notice) are distinct observed texts. Full package notices remain unresolved until the actual component inventory and current vendor requirements are reconciled.
+
+The source-build environment is also more involved than the consumer dependency: AGP 9.3.0, KSP 2.3.10, Gradle 9.5.0 wrapper, daemon JVM 25, Java toolchain 17, NDK 25.2.9519653, generated SQLCipher amalgamation and 16-KiB linker page-size flags. No source build or AAR inspection was performed.
+
+Detailed evidence is recorded in `RESEARCH/SQLCIPHER_ANDROID_4.22.0_CANDIDATE_STUDY_2026-12-27.md` sections 11–14. Stage 2 remains open; no adoption or implementation decision has been made.
