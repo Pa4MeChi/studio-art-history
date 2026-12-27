@@ -54,3 +54,12 @@ The pinned LibTomCrypt fork LICENSE offers public-domain and WTFPL v2 terms. SQL
 The source-build environment is also more involved than the consumer dependency: AGP 9.3.0, KSP 2.3.10, Gradle 9.5.0 wrapper, daemon JVM 25, Java toolchain 17, NDK 25.2.9519653, generated SQLCipher amalgamation and 16-KiB linker page-size flags. No source build or AAR inspection was performed.
 
 Detailed evidence is recorded in `RESEARCH/SQLCIPHER_ANDROID_4.22.0_CANDIDATE_STUDY_2026-12-27.md` sections 11–14. Stage 2 remains open; no adoption or implementation decision has been made.
+
+
+## Tink v1.24.0 tag provenance correction — 2026-12-27
+
+Direct inspection of `refs/tags/v1.24.0` shows annotated tag object `284b678cb7bd017236a93f996309e5a80205b91d` points to commit `e0367100a393d8d08bdd9a24a3c33d9d3fa1001b`. Commit `2454497f60ef85f65888d5ff90a8316c4ce19337`, previously described as the tag commit, is the immediate parent/version-tagging commit. The actual tag target is a follow-up "Update encrypted Maven Central Token" commit.
+
+GitHub reports the annotated tag and target commit unsigned/unverified. This is a provenance evidence limitation, not proof of maliciousness. The exact tag/tree/blob hashes remain useful for reproducibility, but Maven artifact-to-source correspondence and publication provenance require independent verification.
+
+The Tink candidate study metadata has been corrected and now records both SHAs and the tag verification status. No adoption decision is implied.
