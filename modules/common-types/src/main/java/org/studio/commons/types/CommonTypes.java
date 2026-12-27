@@ -99,8 +99,9 @@ public final class CommonTypes {
         static ClockSource systemUtc() { return Instant::now; }
     }
 
-    public record StudioError(Code code, String message, boolean retryable) {
-        public enum Code { VALIDATION, CONFLICT, NOT_FOUND, INTEGRITY, STORAGE, UNSUPPORTED_VERSION, CANCELLED, INTERNAL }
+    public enum ErrorCode { VALIDATION, CONFLICT, NOT_FOUND, INTEGRITY, STORAGE, UNSUPPORTED_VERSION, CANCELLED, INTERNAL }
+
+    public record StudioError(ErrorCode code, String message, boolean retryable) {
         public StudioError {
             Objects.requireNonNull(code, "code");
             Objects.requireNonNull(message, "message");
@@ -117,8 +118,8 @@ public final class CommonTypes {
     }
 
     public static final class CodecException extends Exception {
-        private final StudioError.Code code;
-        public CodecException(StudioError.Code code, String message) { super(message); this.code = Objects.requireNonNull(code); }
+        private final ErrorCode code;
+        public CodecException(ErrorCode code, String message) { super(message); this.code = Objects.requireNonNull(code); }
         public CodecException(StudioError.Code code, String message, Throwable cause) {
             super(message, cause); this.code = Objects.requireNonNull(code);
         }
