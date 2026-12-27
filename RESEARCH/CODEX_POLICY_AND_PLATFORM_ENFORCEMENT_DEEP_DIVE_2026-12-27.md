@@ -146,3 +146,17 @@ The portable layer should express required semantics and minimum enforcement str
 ## 6. Research disposition
 
 This deep dive materially advances Stage 1, but does not complete it. Remaining Stage 1 work is to consolidate the platform-neutral execution-boundary specification, review any remaining platform/backend edge cases against the pinned source and ensure the specification's acceptance tests cover the discovered failure modes. Stage 2 (SQLCipher and Tink) follows only after that Stage 1 gate. No `common-types` or `chronicle` implementation begins before both investigations are complete.
+
+
+## Current Codex product documentation cross-check
+
+A separate check of current Codex product documentation confirms the conceptual split:
+- sandbox mode determines what spawned commands can technically access or change;
+- approval policy determines when the agent must request permission;
+- local network access is off by default;
+- platform backends vary, including macOS Seatbelt, Linux Bubblewrap/seccomp, Windows MXC with elevated/unelevated fallbacks, and Linux sandbox use through WSL2;
+- safety monitoring may pause unsafe tasks, but is asynchronous and does not replace sandboxing, permissions or result review.
+
+This current product documentation is a distinct source from the pinned repository revision. The pinned source study remains tied to its recorded commit; current product behaviour must not be retroactively attributed to that commit.
+
+Our design borrows the separation of technical enforcement and approval. It does not adopt Codex's whole coding-agent execution model.
