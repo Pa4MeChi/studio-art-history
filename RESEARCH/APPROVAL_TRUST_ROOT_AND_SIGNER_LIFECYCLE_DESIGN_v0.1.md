@@ -1,6 +1,6 @@
 # Approval trust-root and signer lifecycle design v0.1
 
-**Status:** Design baseline for Stage 5 implementation; not yet implemented or security-qualified.  
+**Status:** Design baseline now partially implemented as bounded JVM contracts and contract tests in the Stage 5 feature branch. This does not establish production key custody, rollback resistance, Android Keystore support or security qualification.  
 **Scope:** Public Studio Art History repository only.  
 **Date:** 2026-12-28
 
@@ -113,9 +113,9 @@ The trust-manifest verification algorithm and approval-signing algorithm should 
 
 A platform matrix must record, for each target, provider availability, hardware backing, user-authentication binding, key invalidation behaviour, backup/restore semantics, rollback capability and test evidence. No platform is declared qualified solely because JVM contract tests pass.
 
-## 8. Proposed code boundaries
+## 8. Implemented code boundaries and remaining production work
 
-Add independently testable contracts and implementations:
+Implemented as independently testable contracts and implementations:
 - `TrustManifest`: immutable bounded model and canonical codec.
 - `TrustManifestVerifier`: verifies root signature and semantic validity against a pinned public trust anchor.
 - `TrustStateStore`: atomic load/compare-and-accept contract with explicit rollback capability.
@@ -125,7 +125,7 @@ Add independently testable contracts and implementations:
 
 Tests must include valid/invalid root signatures, tampered fields, duplicate signer IDs, unknown algorithms, malformed and non-canonical encodings, expired/future manifests, generation rollback, same-generation substitution, broken predecessor links, signer addition/rotation/revocation, revoked signer use, expiry boundaries, unavailable state store and rollback capability downgrade.
 
-The in-memory state store is test-only. Production composition must not instantiate it.
+The in-memory state store is test-only and reports UNQUALIFIED. The default registry acceptance path refuses it when rollback resistance is required. No production TrustStateStore, root-provisioning ceremony, root rotation/recovery, secure signer custody or human-consent capture has been implemented. Production composition must not instantiate the in-memory store.
 
 ## 9. Separate build provenance from approval authority
 
