@@ -100,20 +100,18 @@ fun runPinnedHttpsTransportContractTests() {
             "museum-test-route", java.net.URI("https://localhost/api/items"),
             setOf("q"), 256, setOf("127.0.0.1")
         )
-        val transport = PinnedHttpsTransport(
-            clientContext.socketFactory, Clock.fixed(Instant.parse("2026-12-28T07:00:00Z"), ZoneOffset.UTC),
-            true, 443
-        )
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-28T07:00:00Z"), ZoneOffset.UTC)
 
         val body = "catalogue result".toByteArray(StandardCharsets.UTF_8)
         val (successServer, successFuture) = serve(
             "200 OK", "Content-Length: ${body.size}\r\nConnection: close\r\n", body
         )
         val successRoute = FixedHttpsRoute(
-            "museum-test-route", java.net.URI("https://localhost:${successServer.localPort}/api/items"),
+            "museum-test-route", java.net.URI("https://localhost/api/items"),
             setOf("q"), 256, setOf("127.0.0.1")
         )
-        val response = transport.get(
+        val successTransport = PinnedHttpsTransport(clientContext.socketFactory, fixedClock, true, successServer.localPort)
+        val response = successTransport.get(
             successRoute, mapOf("q" to "water colour & ink"),
             Instant.parse("2026-12-28T07:00:10Z")
         ) { false }
@@ -126,11 +124,12 @@ fun runPinnedHttpsTransportContractTests() {
             ByteArray(0)
         )
         val redirectRoute = FixedHttpsRoute(
-            "museum-test-route", java.net.URI("https://localhost:${redirectServer.localPort}/api/items"),
+            "museum-test-route", java.net.URI("https://localhost/api/items"),
             setOf("q"), 256, setOf("127.0.0.1")
         )
+        val redirectTransport = PinnedHttpsTransport(clientContext.socketFactory, fixedClock, true, redirectServer.localPort)
         check(runCatching {
-            transport.get(redirectRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
+            redirectTransport.get(redirectRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
         }.isFailure)
         redirectFuture.get(10, TimeUnit.SECONDS)
 
@@ -139,11 +138,12 @@ fun runPinnedHttpsTransportContractTests() {
             "0\r\n\r\n".toByteArray(StandardCharsets.US_ASCII)
         )
         val chunkedRoute = FixedHttpsRoute(
-            "museum-test-route", java.net.URI("https://localhost:${chunkedServer.localPort}/api/items"),
+            "museum-test-route", java.net.URI("https://localhost/api/items"),
             setOf("q"), 256, setOf("127.0.0.1")
         )
+        val chunkedTransport = PinnedHttpsTransport(clientContext.socketFactory, fixedClock, true, chunkedServer.localPort)
         check(runCatching {
-            transport.get(chunkedRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
+            chunkedTransport.get(chunkedRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
         }.isFailure)
         chunkedFuture.get(10, TimeUnit.SECONDS)
 
