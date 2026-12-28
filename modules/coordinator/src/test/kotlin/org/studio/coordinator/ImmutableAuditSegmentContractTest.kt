@@ -98,9 +98,13 @@ fun runImmutableAuditSegmentContractTests() {
         // the entry survived a real power loss.
         val syncFailureDirectory = root.resolve("sync-failure")
         Files.createDirectory(syncFailureDirectory)
+        val syncCalls = java.util.concurrent.atomic.AtomicInteger()
         val syncFailureStore = ImmutableAuditSegmentStore(
             syncFailureDirectory,
-            directorySync = DirectorySync { error("injected directory-sync failure") }
+            directorySync = DirectorySync { path ->
+                if (syncCalls.incrementAndGet() == 2) error("injected post-rename directory-sync failure")
+                FileChannelDirectorySync().sync(path)
+            }
         )
         check(runCatching { syncFailureStore.append("sync-failure-event", first) }.isFailure)
         check(ImmutableAuditSegmentStore(syncFailureDirectory).readAll().single().second.contentEquals(first))
