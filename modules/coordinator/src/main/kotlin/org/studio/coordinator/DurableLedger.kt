@@ -292,7 +292,7 @@ class FileAuditSink(path: Path) : AuditSink {
             "DEADLINE_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED",
             "DENIED_INVALID_REQUEST", "DENIED_UNKNOWN_OPERATION", "DENIED_UNKNOWN_ADAPTER",
             "DENIED_ACTION", "DENIED_SCOPE", "DENIED_RESOURCE_TYPE",
-            "DENIED_AUTHORIZATION", "DENIED_APPROVAL"
+            "DENIED_AUTHORIZATION", "DENIED_APPROVAL", "DENIED_CAPABILITY"
         ))
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
