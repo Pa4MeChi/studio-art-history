@@ -91,7 +91,7 @@ class TrustManifest private constructor(
         require(TRUST_ID_PATTERN.matches(trustDomainId))
         require(generation > 0)
         require(!notBefore.isBefore(issuedAt.minusSeconds(300)))
-        require(expiresAt.isAfter(notBefore))
+        require(expiresAt.isAfter(notBefore) && expiresAt.isAfter(issuedAt))
         require(TRUST_ID_PATTERN.matches(rootKeyId))
         require(previousDigest == null || previousDigest.size == 32)
         require((generation == 1L) == (previousDigest == null))
@@ -118,7 +118,7 @@ class TrustManifest private constructor(
     fun digestSha256Hex(): String =
         MessageDigest.getInstance("SHA-256").digest(encode()).joinToString("") { "%02x".format(it) }
 
-    internal fun verify(rootPublicKey: PublicKey): Boolean = try {
+    fun verifyRootSignature(rootPublicKey: PublicKey): Boolean = try {
         if (!rootPublicKey.algorithm.equals("Ed25519", ignoreCase = true) &&
             !rootPublicKey.algorithm.equals("EdDSA", ignoreCase = true)) return false
         val verifier = Signature.getInstance(TRUST_ALGORITHM_ED25519)
@@ -385,10 +385,6 @@ class VerifiedSignerRegistry private constructor(
                 require(actualPrevious == expectedPrevious) { "Trust manifest predecessor mismatch" }
             }
 
-            val digest = manifest.digestSha256Hex()
-            val next = TrustState(manifest.trustDomainId, manifest.generation, digest)
-            check(stateStore.compareAndSet(previous, next)) { "Trust state changed concurrently or could not be committed" }
-
             val active = TreeMap<String, PublicKey>()
             manifest.signers.forEach { record ->
                 if (record.status == TrustSignerStatus.ACTIVE &&
@@ -400,6 +396,10 @@ class VerifiedSignerRegistry private constructor(
                     require(active.put(record.keyId, key) == null)
                 }
             }
+            val digest = manifest.digestSha256Hex()
+            val next = TrustState(manifest.trustDomainId, manifest.generation, digest)
+            check(stateStore.compareAndSet(previous, next)) { "Trust state changed concurrently or could not be committed" }
+
             return VerifiedSignerRegistry(
                 manifest.trustDomainId, manifest.generation,
                 Collections.unmodifiableMap(active)
