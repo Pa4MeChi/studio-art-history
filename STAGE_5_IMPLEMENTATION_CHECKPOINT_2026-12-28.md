@@ -193,3 +193,38 @@ The latest checkpoint commit `09c701a3fe956fd2721d2a77a946cdb4647b5ed4` passed C
 The Stage 5 log again verified the pinned Kotlin compiler archive and passed all coordinator, approval, durable-ledger and local TLS transport contract tests.
 
 Clarification: “No public external endpoint was contacted” refers to the controlled art-history data adapter. The CI workflow did retrieve the pinned Kotlin compiler release archive from the official JetBrains GitHub release to compile and test the repository.
+
+
+## Trust-root and signer-registry implementation slice
+
+Implemented in the Stage 5 feature branch after the earlier checkpoint:
+
+- Canonical, bounded, length-prefixed trust-manifest encoding with a domain separator.
+- Root Ed25519 signature verification against an explicitly pinned root key identifier and public key.
+- Strict manifest decoding, canonical re-encoding checks, signer-ID uniqueness/order, algorithm/purpose allow-lists, validity intervals and bounded signer records.
+- Root-signed signer addition and revocation records, with generation and predecessor-digest checks.
+- TrustStateStore compare-and-set contract and explicit rollback capability declaration.
+- InMemoryTrustStateStore is marked UNQUALIFIED and test-only. The default registry acceptance path rejects it when rollback resistance is required.
+- ManifestBackedApprovalVerifier resolves approval keys only from an accepted verified registry.
+- Contract tests cover valid signature, invalid root, tampering, canonical/trailing bytes, duplicate signer IDs, generation rollback, predecessor binding, signer rotation/revocation, expiry and fail-closed rollback capability.
+
+Important limits: no production TrustStateStore exists; no rollback-resistant storage is claimed. No production root or approval private key was generated. Root custody, root rotation/recovery, signer identity provisioning, trusted time, human consent capture and a production signing workflow remain open. The JVM tests use ephemeral test keys only.
+
+## LAD platform capability gate
+
+Implemented and wired as a mandatory Coordinator dependency before authorization and adapter dispatch:
+
+- OperationDefinition declares a non-empty set of required capability identifiers.
+- LiaisonAssuranceDesk evaluates fresh evidence scoped to platform ID, runtime ID and optional API-level interval.
+- Only device/platform test evidence can be marked VERIFIED; official documentation and implementation declarations cannot be used as proof of enforcement.
+- Missing, stale, unavailable, rejected, future-dated or mismatched evidence denies dispatch.
+- Contract tests distinguish Android API 28 and API 29 profiles, exact runtime matching, stale evidence, unavailable evidence and missing capabilities.
+- Coordinator tests confirm a capability denial prevents adapter dispatch.
+
+Important limits: all capability evidence in current tests is synthetic test fixture data. No Android API 28/29 device test, Redmi test, desugaring qualification or Android Keystore capability has been performed. LAD is the assurance/negotiation gate, not the compiler or compatibility implementation. No platform is certified by these tests.
+
+## Kotlin toolchain provenance clarification
+
+The workflow's pinned Kotlin 2.5.0 archive SHA-256 check is a comparison against the release publisher's stated digest. CI previously passed that check and ran the compiler. The earlier provenance note incorrectly said the archive had not been downloaded or checked. It has been corrected to distinguish vendor-digest verification from independent acquisition, archive notice inspection, source-to-binary correspondence and reproducible-build verification, which remain open.
+
+The trust-manifest and LAD code changes require a fresh Stage 3/4/5 CI run on the exact current PR head. Prior green runs do not automatically qualify later commits.
