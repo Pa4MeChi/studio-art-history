@@ -11,6 +11,17 @@ import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "--segment-child") {
+        require(args.size == 3)
+        val directory = java.nio.file.Path.of(args[1])
+        val segmentId = args[2]
+        val sequence = ImmutableAuditSegmentStore(directory).append(
+            segmentId, segmentId.toByteArray(Charsets.UTF_8)
+        )
+        println(sequence)
+        return
+    }
+
     if (args.firstOrNull() == "--replay-child") {
         require(args.size == 5)
         val path = java.nio.file.Path.of(args[1])
