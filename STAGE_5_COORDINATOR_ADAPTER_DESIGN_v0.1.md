@@ -17,7 +17,7 @@ New Stage 5 and Stage 6 implementation code is intended to be written in **Kotli
 
 The existing Stage 3 and Stage 4 modules are Java 17 and remain unchanged in this stage. Kotlin/JVM can consume their public JVM contracts. Rewriting those modules is not implied; any migration would require a separate compatibility, API, test and provenance review.
 
-The exact Kotlin compiler/toolchain version, distribution source, checksum and build invocation must be pinned and recorded before executable Kotlin code is merged. No unpinned compiler download or floating build plugin is acceptable. GitHub Actions may run JVM-only contract tests; it must not be used to claim Android compatibility.
+**Initial toolchain pin:** Kotlin/JVM compiler 2.5.0, run on JDK 17 or later, producing JVM 17 bytecode. The official standalone compiler archive is `kotlin-compiler-2.5.0.zip`; the JetBrains GitHub release metadata publishes SHA-256 `eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27`. This is a vendor-published checksum, not an independently reproduced build or independently sourced checksum. The implementation workflow must download only the official release asset, verify this digest before extraction, and record the actual verification result. Kotlin 2.5.0 is the stable release at this review date; the 2.5.20 beta is not selected. The compiler requires JDK 17 or later. No unpinned compiler download or floating build plugin is acceptable. See `RESEARCH/KOTLIN_2.5.0_TOOLCHAIN_PROVENANCE.md`. GitHub Actions may run JVM-only contract tests; it must not be used to claim Android compatibility.
 
 ## 3. Trust boundaries
 
