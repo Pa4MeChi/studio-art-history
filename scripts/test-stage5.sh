@@ -27,6 +27,9 @@ KOTLINC="$KOTLIN_HOME/kotlinc/bin/kotlinc"
 java -version
 javac -version
 
+sh "$ROOT/scripts/test-stage3.sh"
+sh "$ROOT/scripts/test-stage4.sh"
+
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT/common" "$OUT/chronicle" "$OUT/folio" "$OUT/arbiter" "$OUT/coordinator"
