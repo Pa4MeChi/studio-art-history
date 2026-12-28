@@ -384,3 +384,26 @@ Stage 5 remains incomplete. Do not claim that the user-requested hardware and cr
 - Stage 4 PR run #135 (`52360240942`) passed on the then-current PR merge tree.
 - Stage 5 PR run #235 (`52360240791`) failed in `ImmutableAuditSegmentContractTest.kt:99`. The injected directory-sync failure was configured to fail every directory sync, including the initial stable-lock directory sync performed before the intended post-rename fault boundary. The production fail-closed behaviour was correct; the test injected the fault too early.
 - Corrected in commit `0a1917d38d4473be7238a8feca18ecb171327efb`: the test now allows initial directory sync and injects failure specifically on the post-rename directory-sync call. A fresh exact-head Stage 3/4/5 regression run is still required. Do not treat the failed run as a pass.
+
+
+## Immutable audit segment implementation — exact-head regression result
+
+**PR #7 source head:** `014c206d1f4be88910e3be5894db90cca9fe6cf6`  
+**PR state:** open, draft, unmerged; base remains `construction/art-history-foundation-v0.1`.  
+**Stage 5 push run:** #266 (`52361383302`) — success.  
+**Stage 5 pull-request run:** #267 (`52361391032`) — success.  
+**Stage 3 regression:** #166 (`52361391030`) — success.  
+**Stage 4 regression:** #151 (`52361390908`) — success.
+
+Stage 5 job used Ubuntu 24.04, Temurin JDK 17.0.21.1 and Kotlin/JVM 2.5.0. The pinned Kotlin compiler archive vendor SHA-256 check passed. Exact output included `immutable audit segment contract tests: PASS`, `durable ledger contract tests: PASS`, and `coordinator contract tests: PASS`; all Stage 3 and Stage 4 regressions passed.
+
+Additional implementation since the previous checkpoint:
+- Eight independent JVM processes publish distinct immutable segments into one directory. The test requires contiguous sequence numbers 1 through 8 and validates all eight records afterwards.
+- A provisional 16 MiB total store ceiling counts both sealed segments and preserved orphan files. The store fails closed at capacity; this is not a retention/deletion policy.
+- Complete pending files are re-forced before recovery publication.
+- Demonstrably incomplete unacknowledged temporary files are atomically renamed to preserved `.orphan-*` names and directory-synced. Their bytes are never deleted and count against capacity. A complete but structurally invalid or hash-invalid frame still fails closed.
+- Injected write failure leaves an incomplete temp; recovery quarantines it without deletion, and a later append succeeds. This verifies software-level recovery after a simulated space/write failure, not actual ENOSPC or quota behaviour.
+
+A separate local smoke test also compiled the segment implementation with Kotlin/JVM 1.9 and JDK 21 against minimal interface stubs and passed its contract scenarios. This is supplementary; the authoritative repository result is the pinned CI run above.
+
+**Still not demonstrated:** physical hardware power-loss durability; directory-entry persistence across all supported filesystems; actual filesystem-full or quota exhaustion; Windows ACL/directory-sync/locking behaviour; Android API28/API29 and Redmi storage/backup/restore/Keystore behaviour; stale-snapshot detection via an independent rollback anchor; resistance to a malicious same-user process. The Linux CI result qualifies only the Ubuntu runner filesystem and cooperating processes. Stage 5 remains incomplete and Stage 6 remains unstarted.
