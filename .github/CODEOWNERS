@@ -1,0 +1,8 @@
+# Require review ownership for sensitive repository areas.
+* @Pa4MeChi
+/.github/ @Pa4MeChi
+/modules/ @Pa4MeChi
+/scripts/ @Pa4MeChi
+/RESEARCH/ @Pa4MeChi
+/STAGE_4_FOLIO_ARBITER_DESIGN_v0.1.md @Pa4MeChi
+/SECURITY.md @Pa4MeChi
