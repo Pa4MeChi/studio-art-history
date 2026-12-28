@@ -26,6 +26,7 @@ public final class FolioContractTest {
         ciphertextTamperingRejected();
         associatedDataSubstitutionRejected();
         wrongAndMissingKeysRejected();
+        missingKeyCannotSealConfidentialContent();
         rotationKeepsOldReadKey();
         publicContentIsNotEncryptedAndIsFingerprinted();
         confidentialPlaintextEnvelopeRejected();
@@ -77,6 +78,12 @@ public final class FolioContractTest {
         expectFailure(Failure.AUTHENTICATION_FAILED, () -> open(envelope, wrong, new JcaAesGcm()));
         TestKeys missing = new TestKeys(false);
         expectFailure(Failure.KEY_UNAVAILABLE, () -> open(envelope, missing, new JcaAesGcm()));
+    }
+
+    private static void missingKeyCannotSealConfidentialContent() throws Exception {
+        TestKeys missing = new TestKeys(false);
+        expectFailure(Failure.KEY_UNAVAILABLE, () -> seal(OBJECT, Classification.CONFIDENTIAL,
+                "must-not-fallback", bytes("private"), missing));
     }
 
     private static void rotationKeepsOldReadKey() throws Exception {
