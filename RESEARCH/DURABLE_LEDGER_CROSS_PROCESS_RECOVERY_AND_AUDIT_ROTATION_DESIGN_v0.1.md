@@ -53,7 +53,7 @@ Limitations:
 - Parent-directory trust remains a deployment precondition. A hostile actor able to replace directory components concurrently can exploit filesystem race conditions not solved by pathname checks alone.
 - POSIX mode checks do not qualify Windows ACLs or platform-specific access-control semantics.
 - The current check is not a complete defense against hard links, mount-point substitution, same-UID attackers or privileged administrators.
-- Non-POSIX deployments must provision and independently verify restrictive ACLs before use. No such platform qualification has yet been performed.
+- Non-POSIX deployments must provide a `LedgerPermissionVerifier`; the adapter fails closed if one is absent or reports an unqualified ACL. No Windows ACL verifier or non-POSIX platform qualification has yet been implemented.
 
 ## 6. Recovery and durability semantics
 
