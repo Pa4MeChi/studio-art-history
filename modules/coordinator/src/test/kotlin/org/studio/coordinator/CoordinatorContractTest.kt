@@ -134,5 +134,6 @@ fun main() {
 
     runSignedApprovalVerifierContractTests()
     runDurableLedgerContractTests()
+    runPinnedHttpsTransportContractTests()
     println("coordinator contract tests: PASS")
 }
