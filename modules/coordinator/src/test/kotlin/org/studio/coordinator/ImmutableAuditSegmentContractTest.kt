@@ -32,6 +32,32 @@ fun runImmutableAuditSegmentContractTests() {
             check(Files.getPosixFilePermissions(directory.resolve(".segments.lock")) == ownerOnly)
         }
 
+        // Eight independent JVM processes publish distinct segments into one
+        // directory. The lock must serialize sequence allocation without forks.
+        val crossProcessDirectory = root.resolve("cross-process")
+        Files.createDirectory(crossProcessDirectory)
+        val javaName = if (System.getProperty("os.name").startsWith("Windows", true)) "java.exe" else "java"
+        val javaExecutable = Path.of(System.getProperty("java.home"), "bin", javaName).toString()
+        val classPath = System.getProperty("java.class.path")
+        val children = (1..8).map { index ->
+            ProcessBuilder(
+                javaExecutable, "-cp", classPath,
+                "org.studio.coordinator.CoordinatorContractTestKt",
+                "--segment-child", crossProcessDirectory.toString(), "segment-$index"
+            ).redirectErrorStream(true).start()
+        }
+        val sequences = children.map { process ->
+            if (!process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                error("Independent segment writer timed out")
+            }
+            val output = process.inputStream.bufferedReader().readText().trim()
+            check(process.exitValue() == 0) { "Independent segment writer failed: $output" }
+            output.toLong()
+        }.sorted()
+        check(sequences == (1L..8L).toList())
+        check(ImmutableAuditSegmentStore(crossProcessDirectory).readAll().size == 8)
+
         // Configured capacity is a hard fail-closed bound; no prior segment is rewritten.
         val boundedDirectory = root.resolve("bounded")
         Files.createDirectory(boundedDirectory)
