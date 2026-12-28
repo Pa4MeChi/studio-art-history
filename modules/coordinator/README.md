@@ -23,8 +23,8 @@ This is not a production executor or network client.
 - The Ed25519 verifier is implemented, but trusted-key provisioning, protected trust-root storage, key rotation/revocation and the human approval-signing workflow are not implemented.
 - The file-backed replay guard and audit sink are implemented as portable JVM adapters, but their crash/power-loss behaviour, filesystem semantics and permissions have not been independently tested across supported platforms.
 - The audit sink is file-backed, but the append-only log has a fixed size ceiling and no archival/rotation workflow. Its unkeyed hash chain detects accidental alteration but does not authenticate records against a malicious writer.
-- The external transport is a port only. There is no production HTTP transport, DNS/address pinning, TLS configuration, firewall policy or credential integration.
-- Adapter deadlines are cooperative. This slice does not forcibly pre-empt a blocked adapter or kill a process.
+- The HTTPS transport is implemented and tested against local TLS fixtures, but no real external endpoint has been contacted. Route IP pins require manual provenance and lifecycle management; production IPv6 is not supported. There is no OS firewall policy or credential integration.
+- Adapter deadlines are cooperative. TLS connect/handshake and response reads have bounded timeouts, but a blocked socket write cannot be forcibly pre-empted by this JVM transport.
 - No shell or process-launch adapter is implemented.
 - No OS sandbox or filesystem enforcement adapter is implemented.
 - The file-ledger parent directory must be pre-provisioned and trusted; cross-platform directory ACLs, backup/restore and power-loss recovery remain unverified.
