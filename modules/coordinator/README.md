@@ -29,7 +29,7 @@ This is not a production executor or network client.
 - Adapter deadlines are cooperative. TLS connect/handshake and response reads have bounded timeouts, but a blocked socket write cannot be forcibly pre-empted by this JVM transport.
 - No shell or process-launch adapter is implemented.
 - No OS sandbox or filesystem enforcement adapter is implemented.
-- The file-ledger parent directory must be pre-provisioned and trusted. POSIX owner-only permissions are applied and read back; non-POSIX ACLs, directory-entry sync, backup/restore and power-loss recovery remain unverified.
+- The file-ledger parent directory must be pre-provisioned and trusted. POSIX owner-only permissions are applied and read back. Non-POSIX filesystems fail closed unless the caller supplies a `LedgerPermissionVerifier` that verifies owner-only ACLs; no Windows ACL verifier is implemented or qualified. Directory-entry sync, backup/restore and power-loss recovery remain unverified.
 - No Android API 28/29 runtime compatibility claim is made. The LAD contract can distinguish API-level profiles, but no actual Redmi/device evidence has yet been recorded.
 
 Keep the external adapter unavailable until a separately reviewed transport enforces the full egress contract in `STAGE_5_COORDINATOR_ADAPTER_DESIGN_v0.1.md`.
