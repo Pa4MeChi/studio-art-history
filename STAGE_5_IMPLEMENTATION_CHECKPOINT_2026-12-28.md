@@ -182,3 +182,12 @@ The latest reviewed PR head includes the expanded Stage 5 completion gate, expli
 The Stage 5 test output confirms Kotlin compiler archive checksum verification and PASS results for common-types, chronicle, folio, arbiter, signed approval verifier, durable ledger, pinned HTTPS transport and coordinator contracts.
 
 Stage 5 remains incomplete. The remaining security-critical work is trusted approval-key provisioning and signer lifecycle, production qualification of replay/audit durability, hard cancellation for blocked I/O, OS-enforced egress restrictions, and platform-specific verification. The external adapter remains disabled by default and no public endpoint has been contacted.
+
+## Latest documentation-head regression run
+
+The latest checkpoint commit `09c701a3fe956fd2721d2a77a946cdb4647b5ed4` passed CI run `52229019183`:
+- `stage5-kotlin-contracts`: success
+- `stage3-contracts`: success
+- `stage4-security-contracts`: success
+
+The Stage 5 log again verified the pinned Kotlin compiler archive and passed all coordinator, approval, durable-ledger and local TLS transport contract tests.
