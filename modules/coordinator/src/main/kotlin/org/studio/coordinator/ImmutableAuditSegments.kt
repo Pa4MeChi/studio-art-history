@@ -243,6 +243,7 @@ class ImmutableAuditSegmentStore(
             require(file.fileName.toString() == finalName(entry.sequence, entry.hash)) {
                 "Segment filename does not match its authenticated frame digest"
             }
+            require(entries.none { it.id == entry.id }) { "Duplicate immutable segment identifier" }
             entries.add(Entry(entry.sequence, entry.id, entry.payload, entry.hash))
             previousHash = entry.hash
             expectedSequence++
@@ -256,6 +257,7 @@ class ImmutableAuditSegmentStore(
             require(MessageDigest.isEqual(pending.previousHash, previousHash)) {
                 "Pending segment predecessor digest mismatch"
             }
+            require(entries.none { it.id == pending.id }) { "Pending segment reuses an existing identifier" }
             val final = root.resolve(finalName(pending.sequence, pending.hash))
             require(!Files.exists(final, LinkOption.NOFOLLOW_LINKS)) { "Pending segment collides with a published segment" }
             Files.move(temp, final, StandardCopyOption.ATOMIC_MOVE)
