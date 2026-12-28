@@ -113,8 +113,10 @@ class ImmutableAuditSegmentStore(
         val previousHash = entries.lastOrNull()?.hash ?: ByteArray(SEGMENT_HASH_BYTES)
         val encoded = encode(sequence, segmentId, previousHash, payload)
         val currentBytes = Files.list(root).use { stream ->
-            stream.filter { it.fileName.toString().matches(Regex("segment-[0-9]{20}-[0-9a-f]{64}\\.seg")) }
-                .mapToLong { Files.size(it) }.sum()
+            stream.filter {
+                val name = it.fileName.toString()
+                name.matches(Regex("segment-[0-9]{20}-[0-9a-f]{64}\\.seg")) || name.startsWith(".orphan-")
+            }.mapToLong { Files.size(it) }.sum()
         }
         require(currentBytes + encoded.size <= maxTotalBytes) {
             "Immutable audit segment store reached its configured byte limit"
@@ -239,7 +241,11 @@ class ImmutableAuditSegmentStore(
                 .sorted()
                 .toList()
         }
-        val totalBytes = files.sumOf { Files.size(it) }
+        val orphanBytes = Files.list(root).use { stream ->
+            stream.filter { it.fileName.toString().startsWith(".orphan-") }
+                .mapToLong { Files.size(it) }.sum()
+        }
+        val totalBytes = files.sumOf { Files.size(it) } + orphanBytes
         require(totalBytes <= maxTotalBytes) { "Immutable audit segment store exceeds its configured byte limit" }
         val entries = ArrayList<Entry>()
         var expectedSequence = 1L
