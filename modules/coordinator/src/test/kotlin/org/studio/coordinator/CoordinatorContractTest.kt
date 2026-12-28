@@ -157,7 +157,6 @@ fun main() {
     runSignedApprovalVerifierContractTests()
     runTrustManifestContractTests()
     runLiaisonAssuranceDeskContractTests()
-    runTrustManifestContractTests()
     runDurableLedgerContractTests()
     runPinnedHttpsTransportContractTests()
     println("coordinator contract tests: PASS")
