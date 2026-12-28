@@ -1,6 +1,9 @@
 package org.studio.coordinator
 
 import java.net.URI
+import java.util.Collections
+import java.util.LinkedHashMap
+import java.util.LinkedHashSet
 import java.time.Instant
 
 /**
@@ -14,8 +17,8 @@ class FixedHttpsRoute(
     val maxResponseBytes: Int,
     approvedAddresses: Set<String> = emptySet()
 ) {
-    val allowedQueryKeys: Set<String> = allowedQueryKeys.toSet()
-    val approvedAddresses: Set<String> = approvedAddresses.toSet()
+    val allowedQueryKeys: Set<String> = Collections.unmodifiableSet(LinkedHashSet(allowedQueryKeys))
+    val approvedAddresses: Set<String> = Collections.unmodifiableSet(LinkedHashSet(approvedAddresses))
 
     init {
         require(routeId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}")))
@@ -64,7 +67,7 @@ class ControlledExternalAdapter(
     routesByOperation: Map<String, FixedHttpsRoute>,
     private val transport: EgressTransport
 ) : OperationAdapter {
-    private val routesByOperation = routesByOperation.toMap()
+    private val routesByOperation = Collections.unmodifiableMap(LinkedHashMap(routesByOperation))
     override val adapterId: String = "controlled-external-v1"
 
     init {
