@@ -26,7 +26,7 @@ fun runTrustManifestContractTests() {
     val firstBytes = first.encode()
     val decodedFirst = TrustManifest.decode(firstBytes)
     check(decodedFirst.digestSha256Hex() == first.digestSha256Hex())
-    check(decodedFirst.verifyForContract(root.public))
+    check(decodedFirst.verifyRootSignature(root.public))
 
     check(runCatching {
         VerifiedSignerRegistry.accept(firstBytes, rootId, root.public, store, now)
@@ -127,10 +127,4 @@ fun runTrustManifestContractTests() {
 
     check(store.rollbackCapability == TrustRollbackCapability.UNQUALIFIED)
     println("trust manifest and signer registry contract tests: PASS")
-}
-
-private fun TrustManifest.verifyForContract(rootPublicKey: java.security.PublicKey): Boolean {
-    val method = TrustManifest::class.java.getDeclaredMethod("verify", java.security.PublicKey::class.java)
-    method.isAccessible = true
-    return method.invoke(this, rootPublicKey) as Boolean
 }
