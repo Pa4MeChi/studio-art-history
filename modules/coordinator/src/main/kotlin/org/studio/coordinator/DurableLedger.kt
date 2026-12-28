@@ -9,11 +9,9 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermission
 import java.security.MessageDigest
@@ -40,7 +38,9 @@ private class DurableRecordFile(private val path: Path) {
         require(Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) {
             "Ledger parent must be an existing directory"
         }
-        require(!Files.isSymbolicLink(parent)) { "Ledger parent must not be a symbolic link" }
+        generateSequence(parent) { it.parent }.forEach { component ->
+            require(!Files.isSymbolicLink(component)) { "Ledger path contains a symbolic-link directory" }
+        }
         require(dataPath.fileName.toString().isNotBlank())
     }
 
@@ -50,6 +50,7 @@ private class DurableRecordFile(private val path: Path) {
                 lockPath,
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS
             ).use { lockChannel ->
+                restrictPermissionsIfSupported(lockPath)
                 lockChannel.lock().use {
                     FileChannel.open(
                         dataPath,
