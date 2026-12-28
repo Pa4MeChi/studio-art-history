@@ -97,16 +97,27 @@ fun main() {
     val denyCoordinator = Coordinator(
         listOf(operation), listOf(external),
         AuthorizationGate { _, _ -> AuthorizationOutcome(false, "p", "EXPLICIT_DENY") },
-        approval, audit, clock
+        approval, audit, capabilityGate, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
     check(events.last().phase == "DENIED")
     check(events.last().outcome == "DENIED_AUTHORIZATION")
     check(calls.get() == 1)
 
+    val capabilityDenied = Coordinator(
+        listOf(operation), listOf(external), gate, approval, audit,
+        ExecutionCapabilityGate { _, _, _ ->
+            CapabilityDecision(false, "unqualified-test-profile",
+                listOf(CapabilityFinding("coordinator.request-boundary",
+                    CapabilityEvidenceStatus.UNKNOWN, null)), "missing evidence")
+        }, clock
+    )
+    check(capabilityDenied.execute(request("req-capability-denied")).code == ResultCode.DENIED_CAPABILITY)
+    check(calls.get() == 1)
+
     val failedAuditCoordinator = Coordinator(
         listOf(operation), listOf(external), gate, approval,
-        AuditSink { false }, clock
+        AuditSink { false }, capabilityGate, clock
     )
     check(failedAuditCoordinator.execute(request("req-007")).code == ResultCode.DENIED_AUDIT_UNAVAILABLE)
     check(calls.get() == 1)
@@ -128,7 +139,7 @@ fun main() {
         ByteArray(2048)
     }
     val boundedCoordinator = Coordinator(
-        listOf(operation), listOf(outputTooLarge), gate, approval, audit, clock
+        listOf(operation), listOf(outputTooLarge), gate, approval, audit, capabilityGate, clock
     )
     check(boundedCoordinator.execute(request("req-009")).code == ResultCode.OUTPUT_LIMIT_EXCEEDED)
 
@@ -143,7 +154,7 @@ fun main() {
         ByteArray(0)
     }
     val disabledCoordinator = Coordinator(
-        listOf(operation), listOf(disabledExternal), gate, approval, audit, clock
+        listOf(operation), listOf(disabledExternal), gate, approval, audit, capabilityGate, clock
     )
     check(disabledCoordinator.execute(request("req-011")).code == ResultCode.ADAPTER_FAILED)
     check(disabledTransportCalls.get() == 0)
