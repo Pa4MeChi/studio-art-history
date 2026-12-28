@@ -241,3 +241,12 @@ These are deterministic process-level fault injections. They are not block-devic
 The immutable segment publication protocol and deterministic recovery tests are implemented as a JVM candidate. It is not yet a production-qualified audit backend. The implementation intentionally fails closed where atomic rename, directory sync, ACL verification or recovery state is ambiguous.
 
 The following requirements cannot honestly be marked demonstrated by this repository's current CI: physical hardware power-loss durability, cross-filesystem parent-directory persistence, real filesystem-full/quota recovery, Windows ACL behaviour, Android storage/backup semantics, stale-snapshot anti-rollback, and resistance to a malicious same-user process. Those are platform/device/security-boundary qualification gates, not documentation chores.
+
+
+### Cross-process segment-writer verification and bounded capacity
+
+The immutable segment contract suite now launches eight independent JVMs, each appending a distinct segment ID to the same directory. The expected sequences are exactly 1 through 8 with no duplicate or fork, after which a fresh reader validates all eight segments. This tests the segment store's stable OS lock on the Ubuntu CI filesystem; it does not qualify other filesystem implementations.
+
+The store also enforces a provisional 16 MiB aggregate segment-file ceiling. It refuses a new segment before creating a temp file when the ceiling would be exceeded, and rejects a recovered segment set that already exceeds the configured limit. This is a fail-closed capacity bound, not a retention period or deletion rule. The contract test uses a deliberately tiny configured limit to verify no prior segment is rewritten.
+
+A local container smoke test using Kotlin/JVM 1.9 and JDK 21 compiled the new segment source against minimal interface stubs and passed the segment contract scenarios, including eight independent JVM writers. This is supplementary local evidence only; the repository's pinned Kotlin 2.5.0/JDK17 CI result for the exact PR head is still required.
