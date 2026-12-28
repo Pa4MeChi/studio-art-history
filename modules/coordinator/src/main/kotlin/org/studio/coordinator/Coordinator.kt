@@ -5,6 +5,9 @@ import org.studio.commons.types.CommonTypes.Identifier
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.Collections
+import java.util.LinkedHashMap
+import java.util.LinkedHashSet
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val MAX_REQUEST_LIFETIME_SECONDS = 300L
@@ -54,7 +57,7 @@ class OperationRequest(
         }
         require(payload.size <= MAX_INPUT_BYTES) { "Input payload exceeds limit" }
         approvalReference?.let { requireToken(it, "approvalReference") }
-        this.arguments = arguments.toMap()
+        this.arguments = Collections.unmodifiableMap(LinkedHashMap(arguments))
         this.payloadBytes = payload.clone()
     }
 }
@@ -73,7 +76,7 @@ class OperationDefinition(
     val timeout: Duration,
     val maxOutputBytes: Int
 ) {
-    val allowedScopes: Set<String> = allowedScopes.toSet()
+    val allowedScopes: Set<String> = Collections.unmodifiableSet(LinkedHashSet(allowedScopes))
 
     init {
         requireToken(id, "operation id")
