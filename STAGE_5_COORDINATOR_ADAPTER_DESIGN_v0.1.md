@@ -182,7 +182,7 @@ Stage 5 is complete only when:
 2. the coordinator and adapter contracts are independently implemented and reviewed;
 3. approval signatures are bound to the exact request; root-signed trust manifests, signer records, canonical encoding, registry acceptance and rollback-state contracts are implemented and tested; production trust-root provisioning/custody, root recovery/rotation, signer identity lifecycle and a qualified rollback-resistant state store are verified;
 4. LAD is mandatory before coordinator dispatch and its platform capability evidence is current, scoped and independently qualified for every claimed target platform;
-5. replay protection and redacted audit persistence have an accepted durability and recovery boundary; cross-process tests, permissions and torn-tail recovery pass; audit rotation uses a non-destructive segment protocol; retention and deletion remain separate explicit policy decisions;
+5. replay protection and redacted audit persistence have an accepted durability and recovery boundary; cross-process tests, permissions and torn-tail recovery pass; a non-destructive segment-rotation protocol is reviewed before any rotation implementation; retention and deletion remain separate explicit policy decisions;
 6. the external adapter is deny-by-default, uses reviewed fixed routes and cannot escape its enforced network boundary;
 7. cancellation/deadline behaviour is bounded, including blocked I/O and resource exhaustion;
 8. contract and integration tests pass on the reviewed commit;
