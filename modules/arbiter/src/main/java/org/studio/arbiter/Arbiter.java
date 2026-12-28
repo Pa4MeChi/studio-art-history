@@ -7,7 +7,6 @@ import org.studio.commons.types.CommonTypes.SchemaVersion;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -30,7 +29,7 @@ public final class Arbiter {
     public enum Effect { ALLOW, DENY }
     public enum Reason {
         EXPLICIT_DENY, EXPLICIT_ALLOW, NO_MATCHING_RULE, POLICY_NOT_YET_VALID,
-        POLICY_EXPIRED, REQUEST_EXPIRED, REQUEST_FROM_FUTURE, POLICY_MISMATCH
+        POLICY_EXPIRED, REQUEST_EXPIRED, REQUEST_FROM_FUTURE, POLICY_UNVERIFIED, PRINCIPAL_UNVERIFIED
     }
 
     public record AuthorizationRequest(Identifier requestId, Identifier principalId,
@@ -96,6 +95,17 @@ public final class Arbiter {
         }
     }
 
+    /** Trusted composition-root adapters must authenticate policy provenance/signature and principal identity. */
+    @FunctionalInterface
+    public interface PolicyVerifier {
+        boolean isTrusted(Policy policy);
+    }
+
+    @FunctionalInterface
+    public interface PrincipalVerifier {
+        boolean isAuthenticated(Identifier principalId, PrincipalType principalType);
+    }
+
     public record Decision(Identifier requestId, Identifier policyId, SchemaVersion policyVersion,
                            Instant evaluatedAt, boolean allowed, Reason reason,
                            ContentDigest policyFingerprint) {
@@ -106,9 +116,15 @@ public final class Arbiter {
         }
     }
 
-    public static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now) {
+    public static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now,
+                                    PolicyVerifier policyVerifier, PrincipalVerifier principalVerifier) {
         Objects.requireNonNull(request); Objects.requireNonNull(policy); Objects.requireNonNull(now);
+        Objects.requireNonNull(policyVerifier); Objects.requireNonNull(principalVerifier);
         ContentDigest fingerprint = policy.fingerprint();
+        if (!policyVerifier.isTrusted(policy))
+            return decision(request, policy, now, false, Reason.POLICY_UNVERIFIED, fingerprint);
+        if (!principalVerifier.isAuthenticated(request.principalId(), request.principalType()))
+            return decision(request, policy, now, false, Reason.PRINCIPAL_UNVERIFIED, fingerprint);
         if (now.isBefore(policy.validFrom()))
             return decision(request, policy, now, false, Reason.POLICY_NOT_YET_VALID, fingerprint);
         if (!now.isBefore(policy.validUntil()))
@@ -137,8 +153,8 @@ public final class Arbiter {
 
     private static String boundedScope(String scope) {
         Objects.requireNonNull(scope, "scope");
-        if (scope.isBlank() || scope.length() > 128 || scope.contains("*"))
-            throw new IllegalArgumentException("Scope must be a bounded exact value without wildcards");
+        if (scope.length() > 128 || !scope.matches("[a-z][a-z0-9]*(\\\\.[a-z][a-z0-9_-]{0,31}){0,7}"))
+            throw new IllegalArgumentException("Scope must be a bounded dotted exact value without wildcards");
         return scope;
     }
 
