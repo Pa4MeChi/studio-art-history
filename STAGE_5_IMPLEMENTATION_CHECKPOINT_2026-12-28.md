@@ -90,3 +90,19 @@ The same PR run also passed the uniquely named Stage 3 and Stage 4 regression jo
 ### Approval verifier limitations
 
 The verifier is a real Ed25519 signature-checking implementation, but it is not yet a complete approval system. The trusted key map is supplied by its caller. Production trust-root provisioning, secure storage, key rotation and revocation, signer authentication, user-consent capture, and an approval issuance workflow remain unimplemented. Do not treat a reference string as approval unless it verifies against the production trust root.
+
+## Follow-on implementation — file-backed replay and audit
+
+Added `DurableLedger.kt`:
+- File-backed replay guard implementing the Stage 4 Arbiter replay port.
+- Exclusive file locking plus an in-process lock to serialize concurrent writers.
+- Length-bounded append-only records with a domain-separated SHA-256 hash chain.
+- Forced writes before a replay claim returns success.
+- Recovery truncates only an incomplete final frame; malformed complete frames or digest-chain mismatches fail closed.
+- Expired replay records are compacted while holding the same lock.
+- File-backed audit sink stores only bounded request/operation/adapter/policy references, phase, outcome and timestamp. It rejects unexpected fields and does not persist request payloads or credentials.
+- POSIX owner-only permissions are applied where supported; deployment must provide suitable ACLs on other platforms.
+
+Tests cover restart persistence, concurrent claims, expired-ID reuse after expiry, torn-tail recovery, full-frame corruption rejection, and audit-record validation.
+
+**Important limits:** this is initial JVM implementation evidence, not proof of crash/power-loss durability or cross-platform filesystem security. The parent directory must be pre-provisioned and trusted. The hash chain is unkeyed and therefore detects accidental corruption/reordering, not a malicious writer able to rewrite the ledger. The audit file is bounded at 16 MiB and has no archival/rotation workflow; on capacity exhaustion it fails closed. Cross-process stress, permission checks, backup/restore and platform-specific recovery remain to be tested.
