@@ -10,10 +10,12 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.Instant
@@ -47,18 +49,9 @@ private class DurableRecordFile(private val path: Path) {
 
     fun <T> exclusive(block: (Transaction) -> T): T = localLock.withLock {
         try {
-            FileChannel.open(
-                lockPath,
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS
-            ).use { lockChannel ->
-                restrictPermissionsIfSupported(lockPath)
+            openPrivateFile(lockPath).use { lockChannel ->
                 lockChannel.lock().use {
-                    FileChannel.open(
-                        dataPath,
-                        StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE,
-                        LinkOption.NOFOLLOW_LINKS
-                    ).use { dataChannel ->
-                        restrictPermissionsIfSupported(dataPath)
+                    openPrivateFile(dataPath).use { dataChannel ->
                         val transaction = Transaction(dataChannel)
                         block(transaction)
                     }
@@ -70,16 +63,36 @@ private class DurableRecordFile(private val path: Path) {
         }
     }
 
-    private fun restrictPermissionsIfSupported(file: Path) {
+    private fun openPrivateFile(file: Path): FileChannel {
+        val parent = file.parent ?: error("Ledger file must have a parent directory")
+        val ownerOnly = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
+        if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                if (Files.getFileStore(parent).supportsFileAttributeView("posix")) {
+                    Files.createFile(file, PosixFilePermissions.asFileAttribute(ownerOnly))
+                } else {
+                    Files.createFile(file)
+                }
+            } catch (_: FileAlreadyExistsException) {
+                // Another process won the create race. Validate the resulting path below.
+            }
+        }
+        require(Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            "Ledger files must be regular files, not symbolic links or special files"
+        }
         try {
             if (Files.getFileStore(file).supportsFileAttributeView("posix")) {
-                Files.setPosixFilePermissions(
-                    file, setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
-                )
+                Files.setPosixFilePermissions(file, ownerOnly)
+                require(Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS) == ownerOnly) {
+                    "Ledger file permissions are not owner-only"
+                }
             }
         } catch (e: UnsupportedOperationException) {
-            // Platform does not expose POSIX permissions. The deployment must provision ACLs.
+            // Non-POSIX deployments must provision and independently verify restrictive ACLs.
         }
+        return FileChannel.open(
+            file, StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS
+        )
     }
 
     inner class Transaction(private val channel: FileChannel) {
@@ -101,25 +114,6 @@ private class DurableRecordFile(private val path: Path) {
             channel.force(true)
             records.add(payload.clone())
             lastHash = frame.copyOfRange(frame.size - LEDGER_HASH_BYTES, frame.size)
-        }
-
-        fun rewrite(payloads: List<ByteArray>) {
-            channel.truncate(0)
-            channel.position(0)
-            records.clear()
-            lastHash = ByteArray(LEDGER_HASH_BYTES)
-            payloads.forEach { payload ->
-                require(payload.size in 1..LEDGER_MAX_RECORD_BYTES)
-                val frame = frame(payload, lastHash)
-                if (channel.size() + frame.size > LEDGER_MAX_FILE_BYTES) {
-                    throw IllegalStateException("Compacted ledger exceeds its configured size limit")
-                }
-                channel.position(channel.size())
-                writeFully(channel, ByteBuffer.wrap(frame))
-                records.add(payload.clone())
-                lastHash = frame.copyOfRange(frame.size - LEDGER_HASH_BYTES, frame.size)
-            }
-            channel.force(true)
         }
 
         private fun recover() {
@@ -231,16 +225,16 @@ class FileReplayGuard(
     override fun claimOnce(requestId: Identifier, expiresAt: Instant): Boolean =
         ledger.exclusive { tx ->
             val now = clock.instant()
-            val active = ArrayList<ByteArray>()
             var alreadyClaimed = false
             tx.records().forEach { bytes ->
                 val entry = decodeReplayEntry(bytes)
-                if (entry.expiresAt.isAfter(now)) {
-                    active.add(bytes)
-                    if (entry.requestId == requestId.value()) alreadyClaimed = true
+                if (entry.expiresAt.isAfter(now) && entry.requestId == requestId.value()) {
+                    alreadyClaimed = true
                 }
             }
-            if (active.size != tx.records().size) tx.rewrite(active)
+            // Expired entries are ignored but never compacted in place. Destructive
+            // rewrite could lose replay history after a crash; capacity exhaustion
+            // therefore fails closed until a separately qualified segment protocol exists.
             if (alreadyClaimed) return@exclusive false
             if (!expiresAt.isAfter(now)) return@exclusive false
             tx.append(encodeReplayEntry(requestId.value(), expiresAt))
