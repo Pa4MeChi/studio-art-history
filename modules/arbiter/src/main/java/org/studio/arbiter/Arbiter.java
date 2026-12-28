@@ -121,9 +121,15 @@ public final class Arbiter {
         Objects.requireNonNull(request); Objects.requireNonNull(policy); Objects.requireNonNull(now);
         Objects.requireNonNull(policyVerifier); Objects.requireNonNull(principalVerifier);
         ContentDigest fingerprint = policy.fingerprint();
-        if (!policyVerifier.isTrusted(policy))
+        boolean trustedPolicy;
+        try { trustedPolicy = policyVerifier.isTrusted(policy); }
+        catch (RuntimeException verifierFailure) { trustedPolicy = false; }
+        if (!trustedPolicy)
             return decision(request, policy, now, false, Reason.POLICY_UNVERIFIED, fingerprint);
-        if (!principalVerifier.isAuthenticated(request.principalId(), request.principalType()))
+        boolean authenticatedPrincipal;
+        try { authenticatedPrincipal = principalVerifier.isAuthenticated(request.principalId(), request.principalType()); }
+        catch (RuntimeException verifierFailure) { authenticatedPrincipal = false; }
+        if (!authenticatedPrincipal)
             return decision(request, policy, now, false, Reason.PRINCIPAL_UNVERIFIED, fingerprint);
         if (now.isBefore(policy.validFrom()))
             return decision(request, policy, now, false, Reason.POLICY_NOT_YET_VALID, fingerprint);
