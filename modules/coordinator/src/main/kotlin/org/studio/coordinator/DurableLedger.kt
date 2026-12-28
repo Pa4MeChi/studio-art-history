@@ -19,6 +19,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 private const val LEDGER_MAGIC = 0x5341484C
 private const val LEDGER_VERSION = 1
