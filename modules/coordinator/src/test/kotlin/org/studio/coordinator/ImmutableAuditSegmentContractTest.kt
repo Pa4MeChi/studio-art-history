@@ -61,6 +61,19 @@ fun runImmutableAuditSegmentContractTests() {
         check(runCatching { ImmutableAuditSegmentStore(incompleteDirectory).readAll() }.isFailure)
         check(Files.list(incompleteDirectory).use { it.anyMatch { p -> p.fileName.toString().endsWith(".tmp") } })
 
+        // An injected write failure (the deterministic analogue of ENOSPC/EIO)
+        // leaves an ambiguous temp file and must not be silently discarded.
+        val writeFailureDirectory = root.resolve("write-failure")
+        Files.createDirectory(writeFailureDirectory)
+        val writeFailureStore = ImmutableAuditSegmentStore(
+            writeFailureDirectory,
+            faultInjector = SegmentFaultInjector { point ->
+                if (point == SegmentFaultPoint.BEFORE_WRITE) throw java.io.IOException("injected ENOSPC")
+            }
+        )
+        check(runCatching { writeFailureStore.append("write-failure-event", first) }.isFailure)
+        check(runCatching { ImmutableAuditSegmentStore(writeFailureDirectory).readAll() }.isFailure)
+
         // A directory-sync failure after publication is reported as uncertain;
         // restart can validate the visible segment, but this is not proof that
         // the entry survived a real power loss.
