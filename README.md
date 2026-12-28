@@ -5,7 +5,7 @@
 </div>
 
 <p align="center">
-  <img src="assets/art-history-cover.svg" alt="Illustrated art-history banner showing a sequence of arches and framed studies" width="100%">
+  <img src="assets/studio-art-history-banner.svg" alt="Illustrated art-history banner showing a sequence of arches and framed studies" width="100%">
 </p>
 
 An open, source-backed knowledge repository for art history, artists, materials, techniques and visual culture.
