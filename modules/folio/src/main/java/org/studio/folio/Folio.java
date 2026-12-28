@@ -205,6 +205,8 @@ public final class Folio {
             writeString(out, envelope.classification().name());
             writeString(out, envelope.purpose());
             writeString(out, envelope.mediaType());
+            writeString(out, envelope.createdAt().toString());
+            writeString(out, envelope.protection().name());
             out.writeInt(envelope.plaintextLength());
             out.writeBoolean(envelope.keyReference().isPresent());
             if (envelope.keyReference().isPresent()) {
