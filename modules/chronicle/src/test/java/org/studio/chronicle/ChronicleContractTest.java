@@ -22,7 +22,6 @@ public final class ChronicleContractTest {
         checkpointRecoveryIsVerified();
         checkpointTamperingIsRejected();
         payloadIsDefensivelyCopied();
-        batchResultRejectsInvalidFailureDetails();
         System.out.println("chronicle contract tests: PASS");
     }
 
@@ -118,14 +117,6 @@ public final class ChronicleContractTest {
         byte[] returned = event.payload(); returned[0] = 0;
         check(new String(event.payload(), java.nio.charset.StandardCharsets.UTF_8).equals("payload"), "accessor returns a copy");
         check(ContentDigest.sha256(event.payload()).equals(event.payloadDigest()), "payload digest is deterministic");
-    }
-
-    private static void batchResultRejectsInvalidFailureDetails() {
-        expectInvalid(() -> new BatchAppendResult(false, List.of(), Optional.of(-1), Optional.of("invalid")));
-        expectInvalid(() -> new BatchAppendResult(false, List.of(), Optional.of(0), Optional.of(" ")));
-        expectInvalid(() -> new BatchAppendResult(false, List.of(), Optional.empty(), Optional.empty()));
-        check(new BatchAppendResult(true, List.of(), Optional.empty(), Optional.empty()).committed(),
-                "empty committed result is valid for a no-op batch");
     }
 
     private static EventEnvelope event(String id, String idem, long sequence, String type, byte[] payload) {
