@@ -99,7 +99,10 @@ fun main() {
     check(coordinator.execute(mismatch).code == ResultCode.DENIED_RESOURCE_TYPE)
     check(calls.get() == 1)
 
-    val outputTooLarge = ControlledExternalAdapter(mapOf("lookup-record" to route)) { _, _, _, _ ->
+    val oversizeRoute = FixedHttpsRoute(
+        "museum-catalogue-large", URI("https://museum.example/api/record"), setOf("record"), 4096
+    )
+    val outputTooLarge = ControlledExternalAdapter(mapOf("lookup-record" to oversizeRoute)) { _, _, _, _ ->
         ByteArray(2048)
     }
     val boundedCoordinator = Coordinator(
