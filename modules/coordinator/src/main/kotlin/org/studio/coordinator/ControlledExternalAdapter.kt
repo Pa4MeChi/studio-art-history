@@ -59,7 +59,7 @@ class ControlledExternalAdapter(
         require(request.arguments.keys.all { it in route.allowedQueryKeys }) { "Unapproved query parameter" }
         val response = transport.get(route, request.arguments, context.deadline) { context.isCancelled() }
         check(!context.isCancelled()) { "Cancelled" }
-        check(!context.isExpired(Instant.now())) { "Deadline elapsed" }
+        check(!context.isExpired()) { "Deadline elapsed" }
         require(response.size <= route.maxResponseBytes) { "Remote response exceeds limit" }
         return AdapterResult(response)
     }
