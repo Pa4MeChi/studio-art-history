@@ -103,8 +103,8 @@ fun runImmutableAuditSegmentContractTests() {
             }
         )
         check(runCatching { incompleteStore.append("incomplete-event", first) }.isFailure)
-        check(runCatching { ImmutableAuditSegmentStore(incompleteDirectory).readAll() }.isFailure)
-        check(Files.list(incompleteDirectory).use { it.anyMatch { p -> p.fileName.toString().endsWith(".tmp") } })
+        check(ImmutableAuditSegmentStore(incompleteDirectory).readAll().isEmpty())
+        check(Files.list(incompleteDirectory).use { it.anyMatch { p -> p.fileName.toString().startsWith(".orphan-") } })
 
         // An injected write failure (the deterministic analogue of ENOSPC/EIO)
         // leaves an ambiguous temp file and must not be silently discarded.
@@ -117,7 +117,10 @@ fun runImmutableAuditSegmentContractTests() {
             }
         )
         check(runCatching { writeFailureStore.append("write-failure-event", first) }.isFailure)
-        check(runCatching { ImmutableAuditSegmentStore(writeFailureDirectory).readAll() }.isFailure)
+        val afterSpaceRestored = ImmutableAuditSegmentStore(writeFailureDirectory)
+        check(afterSpaceRestored.readAll().isEmpty())
+        check(Files.list(writeFailureDirectory).use { it.anyMatch { p -> p.fileName.toString().startsWith(".orphan-") } })
+        check(afterSpaceRestored.append("write-failure-event", first) == 1L)
 
         // A directory-sync failure after publication is reported as uncertain;
         // restart can validate the visible segment, but this is not proof that
