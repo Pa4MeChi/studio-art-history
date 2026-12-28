@@ -78,6 +78,7 @@ fun runDurableLedgerContractTests() {
             "policy:1.0.0", "STARTED", "AUTHORIZED", now
         )
         check(audit.append(event))
+        check(audit.append(event.copy(phase = "DENIED", outcome = "DENIED_AUTHORIZATION")))
         check(Files.size(auditPath) > 0)
         check(!audit.append(event.copy(requestId = "contains secret")))
 
