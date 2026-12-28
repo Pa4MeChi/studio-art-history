@@ -167,6 +167,9 @@ class ImmutableAuditSegmentStore(
             }
         }
         verifyPrivateFile(lockPath)
+        // Probe/perform directory sync even when the lock entry pre-existed:
+        // another process may have created it but not yet completed its sync.
+        directorySync.sync(root)
     }
 
     private fun createPrivateFile(path: Path) {
