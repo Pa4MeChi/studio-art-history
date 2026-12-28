@@ -363,7 +363,7 @@ class VerifiedSignerRegistry private constructor(
             }
             val manifest = TrustManifest.decode(encodedManifest)
             require(manifest.rootKeyId == pinnedRootKeyId) { "Unexpected trust root identifier" }
-            require(manifest.verify(pinnedRootPublicKey)) { "Invalid trust manifest signature" }
+            require(manifest.verifyRootSignature(pinnedRootPublicKey)) { "Invalid trust manifest signature" }
             require(!now.isBefore(manifest.notBefore) && now.isBefore(manifest.expiresAt)) {
                 "Trust manifest is outside its validity interval"
             }
