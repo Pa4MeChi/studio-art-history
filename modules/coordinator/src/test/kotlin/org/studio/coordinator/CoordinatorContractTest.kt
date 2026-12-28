@@ -10,7 +10,19 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 
-fun main() {
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == "--replay-child") {
+        require(args.size == 5)
+        val path = java.nio.file.Path.of(args[1])
+        val requestId = args[2]
+        val now = Instant.parse(args[3])
+        val expiry = Instant.parse(args[4])
+        val claimed = FileReplayGuard(path, Clock.fixed(now, ZoneOffset.UTC))
+            .claimOnce(Identifier("request", requestId), expiry)
+        println(if (claimed) "CLAIMED" else "REJECTED")
+        return
+    }
+
     val now = Instant.parse("2026-12-28T00:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
     val policy = Arbiter.Policy(
