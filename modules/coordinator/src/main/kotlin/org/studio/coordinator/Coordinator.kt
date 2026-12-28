@@ -2,7 +2,6 @@ package org.studio.coordinator
 
 import org.studio.arbiter.Arbiter
 import org.studio.commons.types.CommonTypes.Identifier
-import java.security.MessageDigest
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -31,8 +30,9 @@ class OperationRequest(
     payload: ByteArray,
     val approvalReference: String? = null
 ) {
-    val arguments: Map<String, String> = arguments.toMap()
-    private val payloadBytes: ByteArray = payload.clone()
+    val arguments: Map<String, String>
+    private val payloadBytes: ByteArray
+
     fun payload(): ByteArray = payloadBytes.clone()
 
     init {
@@ -43,7 +43,7 @@ class OperationRequest(
         requireToken(resourceId, "resourceId")
         requireToken(resourceType, "resourceType")
         require(scope.isNotBlank() && scope.length <= 256) { "Invalid scope" }
-        require(!expiresAt.isBefore(issuedAt) && expiresAt.isAfter(issuedAt)) { "Invalid request interval" }
+        require(expiresAt.isAfter(issuedAt)) { "Invalid request interval" }
         require(Duration.between(issuedAt, expiresAt).seconds <= MAX_REQUEST_LIFETIME_SECONDS) {
             "Request lifetime exceeds five-minute limit"
         }
@@ -54,6 +54,8 @@ class OperationRequest(
         }
         require(payload.size <= MAX_INPUT_BYTES) { "Input payload exceeds limit" }
         approvalReference?.let { requireToken(it, "approvalReference") }
+        this.arguments = arguments.toMap()
+        this.payloadBytes = payload.clone()
     }
 }
 
@@ -64,22 +66,33 @@ private fun requireToken(value: String, label: String) {
 data class OperationDefinition(
     val id: String,
     val adapterId: String,
+    val actionId: String,
     val resourceType: String,
+    allowedScopes: Set<String>,
     val approvalRequired: Boolean,
     val timeout: Duration,
     val maxOutputBytes: Int
 ) {
+    val allowedScopes: Set<String> = allowedScopes.toSet()
+
     init {
         requireToken(id, "operation id")
         requireToken(adapterId, "adapter id")
+        requireToken(actionId, "action id")
         requireToken(resourceType, "resource type")
+        require(this.allowedScopes.isNotEmpty() && this.allowedScopes.size <= 32)
+        this.allowedScopes.forEach { require(it.isNotBlank() && it.length <= 256) }
         require(!timeout.isNegative && !timeout.isZero && timeout <= Duration.ofMinutes(5))
         require(maxOutputBytes in 1..MAX_INPUT_BYTES)
     }
 }
 
 class AdapterResult(bytes: ByteArray) {
-    private val content = bytes.clone()
+    private val content: ByteArray
+    init {
+        require(bytes.size <= MAX_INPUT_BYTES) { "Adapter result exceeds global output limit" }
+        content = bytes.clone()
+    }
     fun bytes(): ByteArray = content.clone()
 }
 
@@ -93,8 +106,7 @@ class ArbiterAuthorizationGate(
     private val policy: Arbiter.Policy,
     private val policyVerifier: Arbiter.PolicyVerifier,
     private val principalVerifier: Arbiter.PrincipalVerifier,
-    private val replayGuard: Arbiter.RequestReplayGuard,
-    private val clock: Clock = Clock.systemUTC()
+    private val replayGuard: Arbiter.RequestReplayGuard
 ) : AuthorizationGate {
     override fun evaluate(request: OperationRequest, now: Instant): AuthorizationOutcome {
         val principalType = when (request.principalKind) {
@@ -129,9 +141,18 @@ fun interface ApprovalVerifier {
     fun verify(reference: String, request: OperationRequest, policyReference: String, now: Instant): Boolean
 }
 
-data class AdapterContext(val deadline: Instant, private val cancelled: AtomicBoolean, private val clock: Clock) {
-    fun isCancelled(): Boolean = cancelled.get()
-    fun cancel() = cancelled.set(true)
+fun interface CancellationToken {
+    fun isCancelled(): Boolean
+}
+
+class CancellationSource {
+    private val flag = AtomicBoolean(false)
+    val token: CancellationToken = CancellationToken { flag.get() }
+    fun cancel(): Boolean = flag.compareAndSet(false, true)
+}
+
+data class AdapterContext(val deadline: Instant, private val cancellation: CancellationToken, private val clock: Clock) {
+    fun isCancelled(): Boolean = cancellation.isCancelled()
     fun isExpired(): Boolean = !clock.instant().isBefore(deadline)
 }
 
@@ -156,9 +177,10 @@ fun interface AuditSink {
 }
 
 enum class ResultCode {
-    COMPLETED, DENIED_INVALID_REQUEST, DENIED_UNKNOWN_OPERATION, DENIED_UNKNOWN_ADAPTER,
-    DENIED_RESOURCE_TYPE, DENIED_AUTHORIZATION, DENIED_APPROVAL, DENIED_AUDIT_UNAVAILABLE,
-    ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED, COMPLETED_AUDIT_INCOMPLETE
+    COMPLETED, CANCELLED, DENIED_INVALID_REQUEST, DENIED_UNKNOWN_OPERATION, DENIED_UNKNOWN_ADAPTER,
+    DENIED_ACTION, DENIED_SCOPE, DENIED_RESOURCE_TYPE, DENIED_AUTHORIZATION, DENIED_APPROVAL,
+    DENIED_AUDIT_UNAVAILABLE, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
+    COMPLETED_AUDIT_INCOMPLETE
 }
 
 data class CoordinatorResult(
@@ -184,13 +206,20 @@ class Coordinator(
         operations.forEach { require(adapterById.containsKey(it.adapterId)) { "Operation references unknown adapter" } }
     }
 
-    fun execute(request: OperationRequest): CoordinatorResult {
+    fun execute(request: OperationRequest, cancellation: CancellationToken = CancellationToken { false }): CoordinatorResult {
         val now = clock.instant()
+        if (cancellation.isCancelled()) return result(ResultCode.CANCELLED, request, "Cancelled before authorization")
         if (request.expiresAt <= now || request.issuedAt > now.plusSeconds(30)) {
             return result(ResultCode.DENIED_INVALID_REQUEST, request, "Request is expired or from the future")
         }
         val operation = operationById[request.operationId]
             ?: return result(ResultCode.DENIED_UNKNOWN_OPERATION, request, "Operation is not registered")
+        if (request.actionId != operation.actionId) {
+            return result(ResultCode.DENIED_ACTION, request, "Action is not bound to this operation")
+        }
+        if (request.scope !in operation.allowedScopes) {
+            return result(ResultCode.DENIED_SCOPE, request, "Scope is not allowed for this operation")
+        }
         if (request.resourceType != operation.resourceType) {
             return result(ResultCode.DENIED_RESOURCE_TYPE, request, "Resource type does not match operation")
         }
@@ -217,6 +246,7 @@ class Coordinator(
         } else if (request.approvalReference != null) {
             return result(ResultCode.DENIED_APPROVAL, request, "Unexpected approval reference")
         }
+        if (cancellation.isCancelled()) return result(ResultCode.CANCELLED, request, "Cancelled before adapter dispatch")
 
         val started = AuditEvent(request.requestId, operation.id, adapter.adapterId,
             decision.policyReference, "STARTED", "AUTHORIZED", now)
@@ -225,16 +255,20 @@ class Coordinator(
         }
 
         val deadline = minOf(request.expiresAt, now.plus(operation.timeout))
-        val context = AdapterContext(deadline, AtomicBoolean(false), clock)
+        val context = AdapterContext(deadline, cancellation, clock)
         val output = try {
-            if (context.isExpired()) {
-                return result(ResultCode.DEADLINE_EXCEEDED, request, "Deadline elapsed before adapter dispatch")
-            }
+            if (context.isCancelled()) return result(ResultCode.CANCELLED, request, "Cancelled before adapter dispatch")
+            if (context.isExpired()) return result(ResultCode.DEADLINE_EXCEEDED, request, "Deadline elapsed before adapter dispatch")
             adapter.execute(operation, request, context)
         } catch (_: Exception) {
             safeAudit(AuditEvent(request.requestId, operation.id, adapter.adapterId,
                 decision.policyReference, "FINISHED", "ADAPTER_FAILED", clock.instant()))
             return result(ResultCode.ADAPTER_FAILED, request, "Adapter failed")
+        }
+        if (context.isCancelled()) {
+            safeAudit(AuditEvent(request.requestId, operation.id, adapter.adapterId,
+                decision.policyReference, "FINISHED", "CANCELLED", clock.instant()))
+            return result(ResultCode.CANCELLED, request, "Adapter observed cancellation")
         }
         if (context.isExpired()) {
             safeAudit(AuditEvent(request.requestId, operation.id, adapter.adapterId,
