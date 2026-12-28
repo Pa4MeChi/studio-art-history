@@ -1,6 +1,6 @@
 # Stage 5 — local coordinator and controlled adapter design v0.1
 
-**Status:** Initial Kotlin/JVM coordinator and fixed-route adapter contract slice implemented and verified on 2026-12-28 (CI run 52224804312, commit `ddef2bbf2dcc432d2450264478519c6185901a61`). Stage 5 remains in progress; production execution, OS sandbox and network transport are not enabled. See `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`.  
+**Status:** Kotlin/JVM coordinator contracts and Ed25519 request-bound approval verification implemented and verified on 2026-12-28 (CI run 52226741495, commit recorded in the Stage 5 implementation checkpoint). Stage 5 remains in progress; production execution, OS sandbox and network transport are not enabled. See `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Parent baseline:** `construction/art-history-foundation-v0.1`  
 **Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
@@ -42,7 +42,7 @@ Authorization and human approval are separate checks:
 2. Verify the principal and trusted policy.
 3. Evaluate the exact-match Stage 4 authorization rules.
 4. Determine whether the operation requires explicit approval.
-5. Verify that approval is bound to this exact request, principal, operation, resource, policy version and expiry.
+5. Verify an Ed25519 approval signature over a canonical statement bound to this exact request ID, principal, operation, action, resource, scope, policy reference, validity interval, complete bounded arguments and request-payload digest.
 6. Atomically claim the request ID to prevent replay.
 7. Revalidate immediately before the resource boundary performs the operation.
 
