@@ -39,10 +39,10 @@ No Kotlin compiler source code has been copied into this repository. Selecting t
 
 ## Verification record
 
-Verified in CI at reviewed commit `7f100e2b5a21eeffbbf2d51e7039f50eba5183ba` (run `52321786467`):
+Verified again in CI at current reviewed PR head `34d289b1293d3c4fd8e29cbd0607855face31599` (Stage 5 PR run `52337484013`, push run `52337482196`):
 1. The workflow downloaded the exact official release asset.
 2. SHA-256 verification against the pinned vendor digest passed (`kotlin-compiler-2.5.0.zip: OK`).
-3. The compiler version was invoked and the JVM 17 Stage 5 suite passed.
+3. The compiler version was invoked and the JVM 17 Stage 5 suite passed, including the trust-manifest, signer-registry, LAD, durable-ledger, local TLS and coordinator contract tests.
 
 Still open:
 - Inspect the exact archive contents and bundled notices.
