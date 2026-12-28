@@ -77,7 +77,7 @@ The current implementation therefore no longer rewrites the replay file in place
 
 No expiry-driven deletion or retention period is selected here.
 
-## 8. Proposed non-destructive audit rotation protocol
+## 8. Original non-destructive rotation design (superseded by implemented v0.1 in §11.6)
 
 Rotation is a future additive segment protocol. It must never overwrite the only verified copy of an audit record.
 
