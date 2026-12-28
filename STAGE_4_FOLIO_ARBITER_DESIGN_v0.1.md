@@ -22,9 +22,9 @@
 - Default deny; explicit deny overrides allow.
 - No wildcard scope or implicit inheritance.
 - Bounded request lifetime and policy validity interval.
-- Mandatory policy-verifier and principal-verifier ports. If either fails, decision is deny.
+- Mandatory policy-verifier, principal-verifier and atomic request-replay-guard ports. Any verifier/store failure or exception denies.
 - Stable unkeyed policy fingerprint for change detection.
-- Tests cover allow, default deny, deny precedence, resource/scope substitution, expiry, future timestamps, policy validity, duplicate rules, fingerprint changes and failed trust verification.
+- Tests cover allow, default deny, deny precedence, resource/scope substitution, expiry, future timestamps, policy validity, duplicate rules, fingerprint changes, failed trust verification and duplicate request replay.
 
 ## 2. Encryption decision: what is and is not selected
 
@@ -85,13 +85,13 @@ Random 96-bit GCM nonces are generated with `SecureRandom`. This first contract 
 | Unauthorized principal claim | Mandatory principal-verifier port | Trust adapter not implemented |
 | Forged/altered policy | Mandatory policy-verifier port and fingerprint | Signature/trust-root adapter not implemented |
 | Scope/resource substitution | Exact field matching, default deny | Execution boundary must recheck |
-| Replayed request | No bearer capability is issued; short request lifetime | Replay/audit registry belongs to trusted integration |
+| Replayed request | Required atomic request-ID claim port; duplicate ID denied | Durable replay registry belongs to trusted integration; test fixture is in-memory |
 | Policy rollback | Version and validity are explicit | Trusted monotonic policy activation store not implemented |
 | Storage rollback/deletion | Not addressed by AEAD alone | Requires trusted monotonic state and backup controls |
 
 ## 4. Authority and enforcement rule
 
-Arbiter returns a decision, not an execution token. The caller must not interpret a previous allow as permanent permission. A real integration must authenticate the principal, verify the policy, evaluate at the time of use and enforce the result at the actual resource boundary. A module must not supply its own verifier implementation or policy trust root as proof of its authority.
+Arbiter returns a decision, not an execution token. It requires an atomic request-ID replay guard; production integrations must persist claims through the request expiry. The caller must not interpret a previous allow as permanent permission. A real integration must authenticate the principal, verify the policy, evaluate at the time of use and enforce the result at the actual resource boundary. A module must not supply its own verifier implementation or policy trust root as proof of its authority.
 
 ## 5. Test and verification boundary
 
