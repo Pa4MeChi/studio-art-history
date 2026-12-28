@@ -65,6 +65,7 @@ fun interface EgressTransport {
 
 class ControlledExternalAdapter(
     routesByOperation: Map<String, FixedHttpsRoute>,
+    private val enabled: Boolean = false,
     private val transport: EgressTransport
 ) : OperationAdapter {
     private val routesByOperation = Collections.unmodifiableMap(LinkedHashMap(routesByOperation))
@@ -81,6 +82,7 @@ class ControlledExternalAdapter(
         context: AdapterContext
     ): AdapterResult {
         require(operation.adapterId == adapterId) { "Operation is registered to another adapter" }
+        check(enabled) { "External adapter is disabled by default" }
         check(!context.isCancelled()) { "Cancelled" }
         check(!context.isExpired()) { "Deadline elapsed" }
         val route = routesByOperation[operation.id] ?: error("No fixed route for operation")
