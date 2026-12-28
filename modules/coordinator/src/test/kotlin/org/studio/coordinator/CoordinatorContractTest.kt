@@ -27,8 +27,7 @@ fun main() {
         policy,
         Arbiter.PolicyVerifier { true },
         Arbiter.PrincipalVerifier { _, _ -> true },
-        Arbiter.RequestReplayGuard { id, _ -> replayIds.add(id.value()) },
-        clock
+        Arbiter.RequestReplayGuard { id, _ -> replayIds.add(id.value()) }
     )
     val calls = AtomicInteger()
     val route = FixedHttpsRoute(
@@ -47,26 +46,32 @@ fun main() {
     val events = mutableListOf<AuditEvent>()
     val audit = AuditSink { events.add(it); true }
     val operation = OperationDefinition(
-        "lookup-record", external.adapterId, "catalogue", true,
-        Duration.ofSeconds(30), 1024
+        "lookup-record", external.adapterId, "lookup", "catalogue", setOf("read"),
+        true, Duration.ofSeconds(30), 1024
     )
     val approval = ApprovalVerifier { ref, request, policyRef, _ ->
         ref == "approved-once" && request.operationId == "lookup-record" && policyRef.isNotBlank()
     }
     val coordinator = Coordinator(listOf(operation), listOf(external), gate, approval, audit, clock)
 
-    fun request(id: String, approvalRef: String? = "approved-once", args: Map<String, String> = mapOf("record" to "A-1")) =
-        OperationRequest(
-            id, "researcher", PrincipalKind.HUMAN, "lookup-record", "lookup",
-            "catalogue", "catalogue", "read", now, now.plusSeconds(120),
-            args, ByteArray(0), approvalRef
-        )
+    fun request(
+        id: String,
+        approvalRef: String? = "approved-once",
+        args: Map<String, String> = mapOf("record" to "A-1"),
+        action: String = "lookup",
+        scope: String = "read"
+    ) = OperationRequest(
+        id, "researcher", PrincipalKind.HUMAN, "lookup-record", action,
+        "catalogue", "catalogue", scope, now, now.plusSeconds(120),
+        args, ByteArray(0), approvalRef
+    )
 
     val completed = coordinator.execute(request("req-001"))
     check(completed.code == ResultCode.COMPLETED)
     check(calls.get() == 1)
     check(events.size == 2)
 
+    check(coordinator.execute(request("req-001")).code == ResultCode.DENIED_AUTHORIZATION)
     check(coordinator.execute(request("req-002", null)).code == ResultCode.DENIED_APPROVAL)
     check(calls.get() == 1)
 
@@ -74,22 +79,26 @@ fun main() {
         ResultCode.ADAPTER_FAILED)
     check(calls.get() == 1)
 
+    check(coordinator.execute(request("req-004", action = "delete")).code == ResultCode.DENIED_ACTION)
+    check(coordinator.execute(request("req-005", scope = "write")).code == ResultCode.DENIED_SCOPE)
+    check(calls.get() == 1)
+
     val denyCoordinator = Coordinator(
         listOf(operation), listOf(external),
         AuthorizationGate { _, _ -> AuthorizationOutcome(false, "p", "EXPLICIT_DENY") },
         approval, audit, clock
     )
-    check(denyCoordinator.execute(request("req-004")).code == ResultCode.DENIED_AUTHORIZATION)
+    check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
     check(calls.get() == 1)
 
     val failedAuditCoordinator = Coordinator(
         listOf(operation), listOf(external), gate, approval,
         AuditSink { false }, clock
     )
-    check(failedAuditCoordinator.execute(request("req-005")).code == ResultCode.DENIED_AUDIT_UNAVAILABLE)
+    check(failedAuditCoordinator.execute(request("req-007")).code == ResultCode.DENIED_AUDIT_UNAVAILABLE)
     check(calls.get() == 1)
 
-    val wrongResource = request("req-006")
+    val wrongResource = request("req-008")
     val mismatch = OperationRequest(
         wrongResource.requestId, wrongResource.principalId, wrongResource.principalKind,
         wrongResource.operationId, wrongResource.actionId, wrongResource.resourceId,
@@ -108,7 +117,12 @@ fun main() {
     val boundedCoordinator = Coordinator(
         listOf(operation), listOf(outputTooLarge), gate, approval, audit, clock
     )
-    check(boundedCoordinator.execute(request("req-007")).code == ResultCode.OUTPUT_LIMIT_EXCEEDED)
+    check(boundedCoordinator.execute(request("req-009")).code == ResultCode.OUTPUT_LIMIT_EXCEEDED)
+
+    val cancellation = CancellationSource()
+    check(cancellation.cancel())
+    check(coordinator.execute(request("req-010"), cancellation.token).code == ResultCode.CANCELLED)
+    check(calls.get() == 1)
 
     val noRedirectRoute = runCatching {
         FixedHttpsRoute("bad", URI("https://museum.example/api/record?redirect=https://evil.example"),
