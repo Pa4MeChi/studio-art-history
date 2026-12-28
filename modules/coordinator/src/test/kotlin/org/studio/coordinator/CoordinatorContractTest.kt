@@ -89,6 +89,8 @@ fun main() {
         approval, audit, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
+    check(events.last().phase == "DENIED")
+    check(events.last().outcome == "DENIED_AUTHORIZATION")
     check(calls.get() == 1)
 
     val failedAuditCoordinator = Coordinator(
