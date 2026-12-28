@@ -130,5 +130,6 @@ fun main() {
     }
     check(noRedirectRoute.isFailure)
 
+    runSignedApprovalVerifierContractTests()
     println("coordinator contract tests: PASS")
 }
