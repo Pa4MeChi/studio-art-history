@@ -258,3 +258,21 @@ Observed output:
 - coordinator contract tests: PASS
 
 The test run is JVM-only. LAD API 28/API 29 fixtures are synthetic and do not certify Android devices. The in-memory trust-state store remains UNQUALIFIED and test-only. No production root/private key was generated. Stage 5 remains incomplete for the production and platform gates listed in the PR body and Stage 5 design.
+
+
+## Durable ledger hardening — cross-process, recovery and permissions
+
+A new engineering slice has been added:
+
+- Ledger and lock files are created with owner-read/owner-write POSIX attributes at creation time where supported, then permissions are read back and checked.
+- Final file components must be regular files; opening uses `NOFOLLOW_LINKS`. Parent path components are checked for symlinks and the parent directory remains a trusted deployment precondition.
+- Replay expiry compaction by in-place truncate/rewrite has been removed. Expired entries are ignored but retained. The bounded file fails closed at capacity rather than risking loss of replay history during a crash in destructive compaction.
+- The contract suite now launches eight independent JVM processes against the same replay ledger and request ID; exactly one should claim successfully.
+- Recovery tests exercise several incomplete final-frame boundaries while requiring the preceding complete record to survive.
+- POSIX tests verify owner-only permissions on both ledger and lock files; symlink tests cover final-component and parent-directory symlink rejection where supported.
+
+A separate design document, `RESEARCH/DURABLE_LEDGER_CROSS_PROCESS_RECOVERY_AND_AUDIT_ROTATION_DESIGN_v0.1.md`, records the test scope, current durability limits, and a proposed non-destructive immutable-segment audit rotation protocol. Rotation is not implemented. No retention period, automatic deletion, archive destination or permanent-history policy has been selected.
+
+**Still unqualified:** hardware power-loss durability, directory-entry persistence, filesystem-full/quota behaviour, non-POSIX ACLs, backup/restore, cross-platform file locking, malicious parent-directory replacement, hard-link attacks and production segment recovery. The design explicitly prohibits copy-then-delete or truncate-in-place as a rotation fallback.
+
+The new code and tests require fresh Stage 3/4/5 CI on the exact resulting PR head. No production retention policy or destructive rotation operation has been introduced.
