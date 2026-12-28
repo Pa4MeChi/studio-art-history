@@ -167,7 +167,6 @@ class ImmutableAuditSegmentStore(
         if (!Files.exists(lockPath, LinkOption.NOFOLLOW_LINKS)) {
             try {
                 createPrivateFile(lockPath)
-                directorySync.sync(root)
             } catch (_: java.nio.file.FileAlreadyExistsException) {
                 // A cooperating process created the stable lock file first.
             } catch (e: IllegalStateException) {
