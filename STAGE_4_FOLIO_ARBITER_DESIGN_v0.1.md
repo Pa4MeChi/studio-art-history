@@ -95,7 +95,17 @@ Arbiter returns a decision, not an execution token. The caller must not interpre
 
 ## 5. Test and verification boundary
 
-The Stage 4 workflow compiles each module independently against `common-types` using JDK 17 and runs the contract tests. It does not test:
+The Stage 4 workflow compiles each module independently against `common-types` using JDK 17 and runs the contract tests.
+
+### Recorded CI evidence
+
+- GitHub Actions workflow run: [52217258662](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217258662)
+- The job log checked out PR #5's merge test tree `4ad139a96181b4b03bb68e268398c3ab5058c5d2`, which included the then-current branch head and all Stage 4 contract tests.
+- Compiler: `javac 17.0.21.1`.
+- Exact output: `common-types contract tests: PASS`, `chronicle contract tests: PASS`, `folio contract tests: PASS`, `arbiter contract tests: PASS`.
+- An earlier run exposed an invalid exact-scope regex in Arbiter. It failed the test suite; the regex was corrected and the subsequent PR merge-tree run passed. The failed run is retained as evidence of the defect and its correction, not hidden.
+
+The passing run verifies the code/test tree represented by that PR merge commit. It does not verify future changes made after that run. It does not test:
 - Android Keystore, StrongBox or hardware-backed key properties;
 - a real key store, key recovery or backup/restore;
 - database or filesystem durability;
