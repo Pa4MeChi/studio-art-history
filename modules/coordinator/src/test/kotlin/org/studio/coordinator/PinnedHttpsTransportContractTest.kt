@@ -147,9 +147,43 @@ fun runPinnedHttpsTransportContractTests() {
         }.isFailure)
         chunkedFuture.get(10, TimeUnit.SECONDS)
 
+        val (mismatchServer, mismatchFuture) = serve(
+            "200 OK", "Content-Length: 0\\r\\nConnection: close\\r\\n", ByteArray(0)
+        )
+        val mismatchRoute = FixedHttpsRoute(
+            "museum-test-route", java.net.URI("https://otherhost.example/api/items"),
+            setOf("q"), 256, setOf("127.0.0.1")
+        )
+        val mismatchTransport = PinnedHttpsTransport(
+            clientContext.socketFactory, fixedClock, true, mismatchServer.localPort
+        )
+        check(runCatching {
+            mismatchTransport.get(mismatchRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
+        }.isFailure)
+        runCatching { mismatchFuture.get(10, TimeUnit.SECONDS) }
+
         val publicTransport = PinnedHttpsTransport(Clock.systemUTC())
         check(runCatching {
             publicTransport.get(route, emptyMap(), Instant.now().plusSeconds(2)) { false }
+        }.isFailure)
+        val reservedRoute = FixedHttpsRoute(
+            "reserved-test-route", java.net.URI("https://museum.example/api/items"),
+            emptySet(), 128, setOf("203.0.113.10")
+        )
+        check(runCatching {
+            publicTransport.get(reservedRoute, emptyMap(), Instant.now().plusSeconds(2)) { false }
+        }.isFailure)
+        check(runCatching {
+            successTransport.get(successRoute, mapOf("unapproved" to "x"),
+                Instant.parse("2026-12-28T07:00:10Z")) { false }
+        }.isFailure)
+        check(runCatching {
+            successTransport.get(successRoute, emptyMap(),
+                Instant.parse("2026-12-28T06:59:59Z")) { false }
+        }.isFailure)
+        check(runCatching {
+            successTransport.get(successRoute, emptyMap(),
+                Instant.parse("2026-12-28T07:00:10Z")) { true }
         }.isFailure)
 
         println("pinned HTTPS transport contract tests: PASS")
