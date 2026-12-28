@@ -161,6 +161,9 @@ class ImmutableAuditSegmentStore(
                 directorySync.sync(root)
             } catch (_: java.nio.file.FileAlreadyExistsException) {
                 // A cooperating process created the stable lock file first.
+            } catch (e: IllegalStateException) {
+                // createPrivateFile wraps a create race; validate the winner below.
+                if (!Files.exists(lockPath, LinkOption.NOFOLLOW_LINKS)) throw e
             }
         }
         verifyPrivateFile(lockPath)
@@ -367,7 +370,8 @@ class ImmutableSegmentAuditSink(
             out.writeLong(event.occurredAt.epochSecond)
             out.writeInt(event.occurredAt.nano)
         }
-        val id = "${event.requestId}:${event.phase}:${event.occurredAt.epochSecond}:${event.occurredAt.nano}"
+        val id = MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray())
+            .joinToString("") { "%02x".format(it) }
         store.append(id, bytes.toByteArray())
         true
     } catch (_: Exception) {
