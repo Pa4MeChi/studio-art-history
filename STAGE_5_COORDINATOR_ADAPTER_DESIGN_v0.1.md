@@ -90,7 +90,7 @@ No general-purpose shell adapter is in scope.
 
 ## 5. Controlled external adapter
 
-The first external adapter must be disabled by default and have no credentials or unrestricted network access.
+The first external adapter is disabled by default in code and has no credentials or unrestricted network access. Enabling it requires an explicit constructor opt-in and a reviewed fixed route.
 
 Stage 5 now implements a pinned HTTPS transport for fixed GET routes. It performs no DNS lookup: each route must contain manually reviewed numeric IPv4 address pins. The transport connects directly to a pinned address, uses the route hostname for SNI and HTTPS certificate hostname verification, permits TLS 1.2/1.3, bounds concurrency, requires bounded Content-Length, and rejects redirects, transfer-encoding and compressed response bodies. It has been tested against local TLS fixtures, including successful hostname verification, hostname mismatch, redirect rejection and chunked-response rejection. No public external endpoint has been contacted.
 
