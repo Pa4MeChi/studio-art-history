@@ -92,15 +92,17 @@ No general-purpose shell adapter is in scope.
 
 The first external adapter must be disabled by default and have no credentials or unrestricted network access.
 
+Stage 5 now implements a pinned HTTPS transport for fixed GET routes. It performs no DNS lookup: each route must contain manually reviewed numeric IPv4 address pins. The transport connects directly to a pinned address, uses the route hostname for SNI and HTTPS certificate hostname verification, permits TLS 1.2/1.3, bounds concurrency, requires bounded Content-Length, and rejects redirects, transfer-encoding and compressed response bodies. It has been tested against local TLS fixtures, including successful hostname verification, hostname mismatch, redirect rejection and chunked-response rejection. No public external endpoint has been contacted.
+
 Before enabling any remote operation, its contract must specify:
 - exact HTTPS host and port allow-list;
 - exact methods and path templates;
-- DNS resolution and rebinding protections;
+- explicit, manually reviewed numeric IPv4 address pins (the current transport performs no DNS lookup; automatic DNS refresh is intentionally unsupported);
 - redirect policy (default: reject redirects);
-- TLS certificate validation;
+- TLS certificate-chain and hostname validation (implemented using the JDK default trust configuration);
 - request and response byte limits;
 - connection and total timeouts;
-- cancellation semantics;
+- cooperative cancellation and the known limitation that a blocked socket write is not forcibly pre-empted;
 - retry policy that cannot duplicate non-idempotent operations;
 - credential source and minimum scope, if credentials are ever approved;
 - redaction rules for headers, payloads and errors.
@@ -151,7 +153,7 @@ Tests must cover at least:
 - network host/method/path allow-list, redirects, DNS changes and response limits;
 - fail-closed behaviour when enforcement or audit is unavailable.
 
-Pure JVM tests can validate contracts and coordinator logic. They cannot establish kernel sandboxing, filesystem race resistance, firewall enforcement or platform-specific network isolation. Those claims require platform-specific test evidence.
+Pure JVM tests can validate contracts and local TLS transport behaviour. They cannot establish firewall enforcement, protection from unrelated application network calls, real endpoint ownership, long-term pin maintenance, kernel sandboxing or platform-specific network isolation. The current public-address filter is IPv4-only; IPv6 remains disabled. Those claims require platform-specific test evidence.
 
 ## 9. Explicit non-goals
 
