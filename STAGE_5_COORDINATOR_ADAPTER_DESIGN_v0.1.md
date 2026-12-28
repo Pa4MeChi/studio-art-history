@@ -1,6 +1,6 @@
 # Stage 5 — local coordinator and controlled adapter design v0.1
 
-**Status:** Kotlin/JVM coordinator contracts and Ed25519 request-bound approval verification implemented and verified on 2026-12-28 (CI run 52226741495, commit recorded in the Stage 5 implementation checkpoint). Stage 5 remains in progress; production execution, OS sandbox and network transport are not enabled. See `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`.  
+**Status:** Kotlin/JVM coordinator, Ed25519 request-bound approval verification, file-backed replay/audit adapters and pinned HTTPS transport are implemented and JVM-verified (latest PR-head CI run 52228721920; see `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`). Stage 5 remains in progress: trusted approval-key provisioning, production ledger qualification, hard cancellation for blocked writes, OS-level egress enforcement and any production remote route remain unresolved. The external adapter is disabled by default.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Parent baseline:** `construction/art-history-foundation-v0.1`  
 **Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
@@ -150,7 +150,7 @@ Tests must cover at least:
 - process argv separation from shell interpretation;
 - fixed environment and working-directory rules;
 - path traversal, symlink substitution and TOCTOU handling at the platform adapter;
-- network host/method/path allow-list, redirects, DNS changes and response limits;
+- pinned IP allow-list, TLS hostname binding, redirects, forbidden transfer encodings and response limits;
 - fail-closed behaviour when enforcement or audit is unavailable.
 
 Pure JVM tests can validate contracts and local TLS transport behaviour. They cannot establish firewall enforcement, protection from unrelated application network calls, real endpoint ownership, long-term pin maintenance, kernel sandboxing or platform-specific network isolation. The current public-address filter is IPv4-only; IPv6 remains disabled. Those claims require platform-specific test evidence.
@@ -161,7 +161,7 @@ This stage does not:
 - build a general autonomous agent;
 - enable arbitrary shell or arbitrary URL access;
 - store or distribute credentials;
-- select a production database or durable audit backend;
+- qualify a production durability boundary for the file-backed replay/audit adapters, including crash/power-loss, backup/restore, permissions, retention and rotation;
 - claim cross-platform sandbox equivalence;
 - add a hosted service, account system, analytics or telemetry;
 - download or embed model weights;
@@ -171,10 +171,15 @@ This stage does not:
 
 Stage 5 is complete only when:
 1. the Kotlin toolchain is pinned and its provenance recorded;
-2. the coordinator and adapter contracts are implemented independently;
-3. the controlled adapter is deny-by-default;
-4. contract tests pass on the reviewed commit;
-5. the implementation is reviewed against every Stage 1 execution-boundary principle;
-6. unsupported platform controls and residual risks are plainly documented.
+2. the coordinator and adapter contracts are independently implemented and reviewed;
+3. approval signatures are bound to the exact request and the trusted key registry, trust-root provisioning, revocation and signer identity lifecycle are specified and verified;
+4. replay protection and redacted audit persistence have an accepted durability, recovery, retention and rotation boundary;
+5. the external adapter is deny-by-default, uses reviewed fixed routes and cannot escape its enforced network boundary;
+6. cancellation/deadline behaviour is bounded, including blocked I/O and resource exhaustion;
+7. contract and integration tests pass on the reviewed commit;
+8. the implementation is reviewed against every applicable Stage 1 execution-boundary principle;
+9. unsupported platform controls and residual risks are plainly documented.
+
+A local process adapter is not required unless a Stage 5 operation genuinely needs to launch a process. If introduced later, argv separation, fixed environment, explicit filesystem roots, symlink/TOCTOU defence and OS sandboxing become mandatory acceptance requirements.
 
 A passing JVM test suite is evidence for the tested JVM contracts only, not proof of production security.
