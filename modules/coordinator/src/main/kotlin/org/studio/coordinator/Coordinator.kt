@@ -236,7 +236,7 @@ class Coordinator(
                 decision.policyReference, "FINISHED", "ADAPTER_FAILED", clock.instant()))
             return result(ResultCode.ADAPTER_FAILED, request, "Adapter failed")
         }
-        if (context.isExpired(clock.instant())) {
+        if (context.isExpired()) {
             safeAudit(AuditEvent(request.requestId, operation.id, adapter.adapterId,
                 decision.policyReference, "FINISHED", "DEADLINE_EXCEEDED", clock.instant()))
             return result(ResultCode.DEADLINE_EXCEEDED, request, "Adapter returned after deadline")
