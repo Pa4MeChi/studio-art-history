@@ -66,6 +66,12 @@ fun main() {
         args, ByteArray(0), approvalRef
     )
 
+    val immutableRequest = request("immutable-request")
+    check(runCatching { (immutableRequest.arguments as MutableMap<String, String>)["record"] = "changed" }.isFailure)
+    check(runCatching { (operation.allowedScopes as MutableSet<String>).add("admin") }.isFailure)
+    check(runCatching { (route.allowedQueryKeys as MutableSet<String>).add("admin") }.isFailure)
+    check(runCatching { (route.approvedAddresses as MutableSet<String>).add("127.0.0.1") }.isFailure)
+
     val completed = coordinator.execute(request("req-001"))
     check(completed.code == ResultCode.COMPLETED)
     check(calls.get() == 1)
