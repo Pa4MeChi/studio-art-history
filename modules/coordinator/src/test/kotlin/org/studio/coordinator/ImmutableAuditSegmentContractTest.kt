@@ -18,7 +18,19 @@ fun runImmutableAuditSegmentContractTests() {
         check(store.readAll().size == 2)
         check(store.readAll()[0].second.contentEquals(first))
         check(store.readAll()[1].second.contentEquals(second))
+        check(runCatching { store.append("event-1", second) }.isFailure)
         check(Files.list(directory).use { it.filter { p -> p.fileName.toString().endsWith(".seg") }.count() } == 2L)
+        if (Files.getFileStore(directory).supportsFileAttributeView("posix")) {
+            val ownerOnly = setOf(
+                java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                java.nio.file.attribute.PosixFilePermission.OWNER_WRITE
+            )
+            val segment = Files.list(directory).use {
+                it.filter { p -> p.fileName.toString().endsWith(".seg") }.findFirst().orElseThrow()
+            }
+            check(Files.getPosixFilePermissions(segment) == ownerOnly)
+            check(Files.getPosixFilePermissions(directory.resolve(".segments.lock")) == ownerOnly)
+        }
 
         // A fully forced temporary segment is recoverable after interruption
         // before publication. Recovery publishes it and syncs the directory.
