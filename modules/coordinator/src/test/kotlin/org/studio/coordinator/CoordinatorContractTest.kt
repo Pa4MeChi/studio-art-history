@@ -36,7 +36,7 @@ fun main() {
         setOf("record"),
         1024
     )
-    val external = ControlledExternalAdapter(mapOf("lookup-record" to route)) { r, query, _, cancelled ->
+    val external = ControlledExternalAdapter(mapOf("lookup-record" to route), enabled = true) { r, query, _, cancelled ->
         check(r.endpoint.host == "museum.example")
         check(query.keys == setOf("record"))
         check(!cancelled())
@@ -119,7 +119,7 @@ fun main() {
     val oversizeRoute = FixedHttpsRoute(
         "museum-catalogue-large", URI("https://museum.example/api/record"), setOf("record"), 4096
     )
-    val outputTooLarge = ControlledExternalAdapter(mapOf("lookup-record" to oversizeRoute)) { _, _, _, _ ->
+    val outputTooLarge = ControlledExternalAdapter(mapOf("lookup-record" to oversizeRoute), enabled = true) { _, _, _, _ ->
         ByteArray(2048)
     }
     val boundedCoordinator = Coordinator(
@@ -131,6 +131,17 @@ fun main() {
     check(cancellation.cancel())
     check(coordinator.execute(request("req-010"), cancellation.token).code == ResultCode.CANCELLED)
     check(calls.get() == 1)
+
+    val disabledTransportCalls = AtomicInteger()
+    val disabledExternal = ControlledExternalAdapter(mapOf("lookup-record" to route)) { _, _, _, _ ->
+        disabledTransportCalls.incrementAndGet()
+        ByteArray(0)
+    }
+    val disabledCoordinator = Coordinator(
+        listOf(operation), listOf(disabledExternal), gate, approval, audit, clock
+    )
+    check(disabledCoordinator.execute(request("req-011")).code == ResultCode.ADAPTER_FAILED)
+    check(disabledTransportCalls.get() == 0)
 
     val noRedirectRoute = runCatching {
         FixedHttpsRoute("bad", URI("https://museum.example/api/record?redirect=https://evil.example"),
