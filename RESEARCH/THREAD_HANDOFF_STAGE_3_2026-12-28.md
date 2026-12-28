@@ -47,7 +47,7 @@ Earlier baseline on commit `74f0481cfb3f676f0d7a81bea5147757197e68d3` passed bot
 - Compiler reported: `javac 17.0.21.1`
 - Both module contract test programs reported PASS.
 
-After the additional code/test changes, push workflow run `52211728651` completed all job steps successfully, including independent module compilation and contract tests. The workflow job-step response reported each step as completed/success. A separate final run conclusion should be retained when GitHub exposes it.
+After the additional code/test changes, push workflow run `52211728651` completed all job steps successfully, including independent module compilation and contract tests. The workflow job-step response reported each step as completed/success. The downloaded job log independently confirms checkout of `83b1006f3a62414f9f8ad8b29f5f7f8c0c8e9650`, JDK 17.0.21.1, and the exact output lines `common-types contract tests: PASS` and `chronicle contract tests: PASS`.
 
 The documentation-only clarification commit followed that test run. It does not change executable code, but the latest branch head should still be checked for a corresponding workflow result before Stage 3 is declared closed.
 
@@ -58,7 +58,7 @@ The documentation-only clarification commit followed that test run. It does not 
 - PR base: `construction/art-history-foundation-v0.1`
 - PR remains draft and unmerged.
 - Default branch is not the target of this work.
-- Latest known commit from the documentation update: `38cb105393275c6338f4cc7cbf8343ccaaeb6836`.
+- Latest known branch head at handoff: `1c91e200c3a964c1dc853e37f0c54c0275328f1d`. The code/test revision exercised by run `52211728651` was `83b1006f3a62414f9f8ad8b29f5f7f8c0c8e9650`; subsequent changes were documentation-only.
 
 ## Remaining Stage 3 review gates
 
