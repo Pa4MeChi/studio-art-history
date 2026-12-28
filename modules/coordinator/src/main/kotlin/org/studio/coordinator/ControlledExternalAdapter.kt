@@ -11,20 +11,35 @@ class FixedHttpsRoute(
     val routeId: String,
     val endpoint: URI,
     allowedQueryKeys: Set<String>,
-    val maxResponseBytes: Int
+    val maxResponseBytes: Int,
+    approvedAddresses: Set<String> = emptySet()
 ) {
     val allowedQueryKeys: Set<String> = allowedQueryKeys.toSet()
+    val approvedAddresses: Set<String> = approvedAddresses.toSet()
 
     init {
         require(routeId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}")))
         require(endpoint.scheme == "https")
-        require(endpoint.host != null && endpoint.userInfo == null)
+        val host = endpoint.host
+        require(host != null && host.length <= 253 && host.matches(Regex("[A-Za-z0-9.-]+")))
+        require(host != null && !host.matches(Regex("[0-9.]+")))
+        require(endpoint.userInfo == null)
         require(endpoint.port == -1 || endpoint.port == 443)
         require(endpoint.rawQuery == null && endpoint.rawFragment == null)
         require(endpoint.path.isNotBlank())
         require(maxResponseBytes in 1..1_048_576)
         require(this.allowedQueryKeys.size <= 16)
         this.allowedQueryKeys.forEach { require(it.matches(Regex("[A-Za-z][A-Za-z0-9_-]{0,39}"))) }
+        require(this.approvedAddresses.size <= 8)
+        this.approvedAddresses.forEach { literal ->
+            require(literal.matches(Regex("[0-9A-Fa-f:.]+")) && (literal.contains(':') || literal.contains('.'))) {
+                "Approved address must be a numeric IPv4 or IPv6 literal"
+            }
+            val parsed = java.net.InetAddress.getByName(literal)
+            require(if (literal.contains(':')) parsed is java.net.Inet6Address else parsed is java.net.Inet4Address) {
+                "Approved address literal has an invalid address family"
+            }
+        }
     }
 }
 
