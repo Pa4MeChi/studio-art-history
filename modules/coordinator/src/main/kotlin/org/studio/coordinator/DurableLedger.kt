@@ -222,8 +222,9 @@ private class DurableRecordFile(
 
 /**
  * File-backed replay guard. Each accepted request ID is forced to the storage
- * device before true is returned. Expired records are compacted under the same
- * inter-process lock. The parent directory must be provisioned and trusted.
+ * device before true is returned. Expired records are ignored but retained;
+ * the bounded file fails closed at capacity rather than using destructive
+ * in-place compaction. The parent directory must be provisioned and trusted.
  */
 class FileReplayGuard(
     path: Path,
