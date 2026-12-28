@@ -1,0 +1,104 @@
+package org.studio.coordinator
+
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Instant
+
+fun runImmutableAuditSegmentContractTests() {
+    val root = Files.createTempDirectory("studio-immutable-segments")
+    try {
+        val directory = root.resolve("normal")
+        Files.createDirectory(directory)
+        val store = ImmutableAuditSegmentStore(directory)
+        val first = byteArrayOf(1, 2, 3, 4)
+        val second = byteArrayOf(5, 6, 7)
+        check(store.append("event-1", first) == 1L)
+        check(store.append("event-2", second) == 2L)
+        check(store.append("event-1", first) == 1L)
+        check(store.readAll().size == 2)
+        check(store.readAll()[0].second.contentEquals(first))
+        check(store.readAll()[1].second.contentEquals(second))
+        check(Files.list(directory).use { it.filter { p -> p.fileName.toString().endsWith(".seg") }.count() } == 2L)
+
+        // A fully forced temporary segment is recoverable after interruption
+        // before publication. Recovery publishes it and syncs the directory.
+        val forcedDirectory = root.resolve("forced")
+        Files.createDirectory(forcedDirectory)
+        val forcedStore = ImmutableAuditSegmentStore(
+            forcedDirectory,
+            faultInjector = SegmentFaultInjector { point ->
+                if (point == SegmentFaultPoint.AFTER_FILE_FORCE) error("injected interruption")
+            }
+        )
+        check(runCatching { forcedStore.append("forced-event", first) }.isFailure)
+        val forcedRecovery = ImmutableAuditSegmentStore(forcedDirectory)
+        check(forcedRecovery.readAll().single().second.contentEquals(first))
+        check(forcedRecovery.append("forced-event", first) == 1L)
+
+        // Interruption after rename leaves a complete, visible immutable segment.
+        val renamedDirectory = root.resolve("renamed")
+        Files.createDirectory(renamedDirectory)
+        val renamedStore = ImmutableAuditSegmentStore(
+            renamedDirectory,
+            faultInjector = SegmentFaultInjector { point ->
+                if (point == SegmentFaultPoint.AFTER_ATOMIC_RENAME) error("injected interruption")
+            }
+        )
+        check(runCatching { renamedStore.append("renamed-event", second) }.isFailure)
+        check(ImmutableAuditSegmentStore(renamedDirectory).readAll().single().second.contentEquals(second))
+
+        // Interruption before a complete temp frame is written is ambiguous and
+        // must fail closed. The implementation never deletes the orphan.
+        val incompleteDirectory = root.resolve("incomplete")
+        Files.createDirectory(incompleteDirectory)
+        val incompleteStore = ImmutableAuditSegmentStore(
+            incompleteDirectory,
+            faultInjector = SegmentFaultInjector { point ->
+                if (point == SegmentFaultPoint.AFTER_TEMP_CREATE) error("injected interruption")
+            }
+        )
+        check(runCatching { incompleteStore.append("incomplete-event", first) }.isFailure)
+        check(runCatching { ImmutableAuditSegmentStore(incompleteDirectory).readAll() }.isFailure)
+        check(Files.list(incompleteDirectory).use { it.anyMatch { p -> p.fileName.toString().endsWith(".tmp") } })
+
+        // A directory-sync failure after publication is reported as uncertain;
+        // restart can validate the visible segment, but this is not proof that
+        // the entry survived a real power loss.
+        val syncFailureDirectory = root.resolve("sync-failure")
+        Files.createDirectory(syncFailureDirectory)
+        val syncFailureStore = ImmutableAuditSegmentStore(
+            syncFailureDirectory,
+            directorySync = DirectorySync { error("injected directory-sync failure") }
+        )
+        check(runCatching { syncFailureStore.append("sync-failure-event", first) }.isFailure)
+        check(ImmutableAuditSegmentStore(syncFailureDirectory).readAll().single().second.contentEquals(first))
+
+        // Complete-frame tampering is detected by the digest chain.
+        val tamperDirectory = root.resolve("tamper")
+        Files.createDirectory(tamperDirectory)
+        ImmutableAuditSegmentStore(tamperDirectory).append("tamper-event", first)
+        val segment = Files.list(tamperDirectory).use {
+            it.filter { p -> p.fileName.toString().endsWith(".seg") }.findFirst().orElseThrow()
+        }
+        val bytes = Files.readAllBytes(segment)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(segment, bytes)
+        check(runCatching { ImmutableAuditSegmentStore(tamperDirectory).readAll() }.isFailure)
+
+        // Audit adapter persists only the fixed redacted event vocabulary.
+        val auditDirectory = root.resolve("audit")
+        Files.createDirectory(auditDirectory)
+        val audit = ImmutableSegmentAuditSink(auditDirectory)
+        val event = AuditEvent(
+            "request-1", "lookup-record", "controlled-external-v1",
+            "policy:1.0.0", "STARTED", "AUTHORIZED", Instant.parse("2026-12-29T00:00:00Z")
+        )
+        check(audit.append(event))
+        check(!audit.append(event.copy(requestId = "contains secret")))
+        check(Files.list(auditDirectory).use { it.filter { p -> p.fileName.toString().endsWith(".seg") }.count() } == 1L)
+
+        println("immutable audit segment contract tests: PASS")
+    } finally {
+        root.toFile().deleteRecursively()
+    }
+}
