@@ -56,6 +56,22 @@ fun runTrustManifestContractTests() {
     val token = "$keyId.${encoder.encodeToString(payload)}.${encoder.encodeToString(signer.sign())}"
     check(ManifestBackedApprovalVerifier { firstRegistry }.verify(token, request, policy, now))
 
+    val backdatedRequest = OperationRequest(
+        "backdated-request", "researcher", PrincipalKind.HUMAN,
+        "lookup-record", "lookup", "catalogue", "catalogue", "read",
+        now.minusSeconds(120), now.plusSeconds(90), mapOf("record" to "A-1"),
+        "payload".toByteArray()
+    )
+    val backdatedPayload = ApprovalStatementCodec.encode(
+        ApprovalStatement.fromRequest(backdatedRequest, policy)
+    )
+    val backdatedSigner = Signature.getInstance("Ed25519")
+    backdatedSigner.initSign(approvalOld.private)
+    backdatedSigner.update(ApprovalStatementCodec.signingInput(keyId, backdatedPayload))
+    val backdatedToken = "$keyId.${encoder.encodeToString(backdatedPayload)}.${encoder.encodeToString(backdatedSigner.sign())}"
+    check(!ManifestBackedApprovalVerifier { firstRegistry }
+        .verify(backdatedToken, backdatedRequest, policy, now))
+
     val newSigner = TrustSignerRecord(
         "approval-2026-b", "Ed25519", approvalNew.public.encoded,
         "approval-signing", TrustSignerStatus.ACTIVE,
