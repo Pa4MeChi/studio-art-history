@@ -127,3 +127,17 @@ The durable-ledger test suite verified:
 6. Audit events persist, while malformed identifier fields are rejected.
 
 A preceding CI attempt failed at compilation because the Kotlin `withLock` extension import was missing. That defect was corrected; the final run above passed. The failure is retained in the engineering history.
+
+## Audit lifecycle and pinned HTTPS verification
+
+The coordinator now records typed denial events for invalid requests, unknown operations/adapters, action/scope/resource mismatches, failed authorization and failed approval. It also records cancellation/deadline outcomes after the pre-execution audit event. Audit events contain no free-form request payloads or credentials.
+
+The pinned HTTPS transport was verified by a local TLS fixture. The latest run included successful connection/response, encoded query, redirect rejection, transfer-encoding rejection, hostname-mismatch rejection, reserved/private address rejection, unapproved-query rejection, expired-deadline rejection and pre-cancelled request rejection.
+
+**CI run:** 52228154518 — success  
+**Verified source commit:** `ac6d126a4b34feb68ce9daec88d348b278eb2655`  
+**Stage 5 job:** `stage5-kotlin-contracts` — PASS  
+**Stage 3 regression:** `stage3-contracts` — PASS  
+**Stage 4 regression:** `stage4-security-contracts` — PASS
+
+No real public external endpoint was contacted. The production external adapter remains disabled pending operational route review and hard cancellation for blocked socket writes.
