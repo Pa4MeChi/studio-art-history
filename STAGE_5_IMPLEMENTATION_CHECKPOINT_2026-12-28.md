@@ -376,3 +376,11 @@ These are software fault injections, not actual quota exhaustion, kernel crash, 
 - No production audit retention, archive or deletion policy.
 
 Stage 5 remains incomplete. Do not claim that the user-requested hardware and cross-platform proof requirements have been demonstrated. Do not start Stage 6.
+
+
+### First segment CI failure and test-harness correction
+
+- Stage 3 PR run #150 (`52360240769`) passed on the then-current PR merge tree.
+- Stage 4 PR run #135 (`52360240942`) passed on the then-current PR merge tree.
+- Stage 5 PR run #235 (`52360240791`) failed in `ImmutableAuditSegmentContractTest.kt:99`. The injected directory-sync failure was configured to fail every directory sync, including the initial stable-lock directory sync performed before the intended post-rename fault boundary. The production fail-closed behaviour was correct; the test injected the fault too early.
+- Corrected in commit `0a1917d38d4473be7238a8feca18ecb171327efb`: the test now allows initial directory sync and injects failure specifically on the post-rename directory-sync call. A fresh exact-head Stage 3/4/5 regression run is still required. Do not treat the failed run as a pass.
