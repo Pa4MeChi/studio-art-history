@@ -27,6 +27,7 @@ public final class ArbiterContractTest {
         wildcardScopeRejected();
         duplicateRulesRejected();
         policyFingerprintStableAndSensitiveToChange();
+        untrustedPolicyAndPrincipalFailClosed();
         System.out.println("arbiter contract tests: PASS");
     }
 
@@ -96,6 +97,21 @@ public final class ArbiterContractTest {
         Policy changed = policy(List.of(rule(Effect.DENY, RESOURCE, "catalogue.read")));
         check(first.fingerprint().equals(same.fingerprint()), "same policy has stable fingerprint");
         check(!first.fingerprint().equals(changed.fingerprint()), "changed policy has different fingerprint");
+    }
+
+    private static void untrustedPolicyAndPrincipalFailClosed() {
+        AuthorizationRequest request = request("catalogue.read", NOW.plusSeconds(60));
+        Policy policy = policy(List.of(rule(Effect.ALLOW, RESOURCE, "catalogue.read")));
+        Decision untrustedPolicy = Arbiter.evaluate(request, policy, NOW, candidate -> false, (id, type) -> true);
+        check(!untrustedPolicy.allowed() && untrustedPolicy.reason() == Reason.POLICY_UNVERIFIED,
+                "untrusted policy fails closed");
+        Decision unverifiedPrincipal = Arbiter.evaluate(request, policy, NOW, candidate -> true, (id, type) -> false);
+        check(!unverifiedPrincipal.allowed() && unverifiedPrincipal.reason() == Reason.PRINCIPAL_UNVERIFIED,
+                "unverified principal fails closed");
+    }
+
+    private static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now) {
+        return Arbiter.evaluate(request, policy, now, candidate -> true, (id, type) -> true);
     }
 
     private static AuthorizationRequest request(String scope, Instant expires) {
