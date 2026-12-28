@@ -276,3 +276,31 @@ A separate design document, `RESEARCH/DURABLE_LEDGER_CROSS_PROCESS_RECOVERY_AND_
 **Still unqualified:** hardware power-loss durability, directory-entry persistence, filesystem-full/quota behaviour, non-POSIX ACLs, backup/restore, cross-platform file locking, malicious parent-directory replacement, hard-link attacks and production segment recovery. The design explicitly prohibits copy-then-delete or truncate-in-place as a rotation fallback.
 
 The new code and tests require fresh Stage 3/4/5 CI on the exact resulting PR head. No production retention policy or destructive rotation operation has been introduced.
+
+
+## Cross-process ledger and recovery test result
+
+**Tested PR head:** `14581538ebab17dee52f468723e0daaad711ae4a`  
+**Stage 5 push run:** #194 (`52347849109`) — success.  
+**Stage 5 pull-request run:** #195 (`52347857226`) — success.  
+**Stage 3 regression:** #131 (`52347857172`) — success.  
+**Stage 4 regression:** #116 (`52347857148`) — success.
+
+The Stage 5 logs show:
+- Kotlin compiler 2.5.0, Temurin JDK 17.0.21.1; pinned vendor SHA-256 check passed.
+- common-types: PASS
+- chronicle: PASS
+- folio: PASS
+- arbiter: PASS
+- signed approval verifier: PASS
+- trust manifest and signer registry: PASS
+- LAD: PASS
+- durable ledger: PASS
+- pinned HTTPS transport: PASS
+- coordinator: PASS
+
+The durable-ledger test now includes eight independent JVM contenders on the CI runner's local filesystem, with exactly one accepted replay claim; multiple incomplete-frame truncation boundaries; complete-frame corruption rejection; POSIX owner-only mode checks for data and lock files; and final-component/parent-directory symlink rejection where supported.
+
+This is evidence for cooperating local JVM processes and the tested Ubuntu runner filesystem only. It is not evidence of power-loss durability, directory-entry persistence, Windows ACLs, Android storage semantics, network filesystems or malicious same-UID resistance.
+
+The prior in-place replay compaction was removed. Expired entries are ignored but retained, and the bounded ledger fails closed at capacity. Audit rotation remains unimplemented; its non-destructive immutable-segment protocol is documented separately. No retention/deletion period or archive destination has been selected.
