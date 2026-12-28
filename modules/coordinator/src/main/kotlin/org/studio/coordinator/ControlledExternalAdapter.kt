@@ -42,7 +42,7 @@ class FixedHttpsRoute(
             } else {
                 val octets = literal.split('.')
                 require(octets.size == 4 && octets.all {
-                    it.matches(Regex("0|[1-9][0-9]{0,2}") && it.toInt() <= 255
+                    it.matches(Regex("0|[1-9][0-9]{0,2}")) && it.toInt() <= 255
                 }) { "Approved IPv4 address must be a canonical dotted-quad literal" }
             }
         }
