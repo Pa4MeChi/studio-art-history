@@ -21,6 +21,12 @@ Entries are built around verifiable objects, makers, places, dates, materials an
 
 Research references identify the source and the concepts learned from it. Original implementations are written independently unless a record explicitly identifies adapted, derived, copied, incorporated or dependency material and its applicable licence and notices. See [the implementation provenance policy](RESEARCH/IMPLEMENTATION_PROVENANCE_POLICY_v0.1.md).
 
+## Governance and provenance
+
+- [Security policy and reporting](SECURITY.md)
+- [Implementation provenance and reuse policy](RESEARCH/IMPLEMENTATION_PROVENANCE_POLICY_v0.1.md)
+- [Repository ruleset review and recommended protections](RESEARCH/REPOSITORY_RULESET_CONFIGURATION_2026-12-28.md)
+
 ## Repository principles
 
 - Cite sources and distinguish fact, interpretation, dispute and unknowns.
