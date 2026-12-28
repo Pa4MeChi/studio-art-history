@@ -159,7 +159,7 @@ public final class Arbiter {
 
     private static String boundedScope(String scope) {
         Objects.requireNonNull(scope, "scope");
-        if (scope.length() > 128 || !scope.matches("[a-z][a-z0-9]*(\\\\.[a-z][a-z0-9_-]{0,31}){0,7}"))
+        if (scope.length() > 128 || !scope.matches("[a-z][a-z0-9]*([.][a-z][a-z0-9_-]{0,31}){0,7}"))
             throw new IllegalArgumentException("Scope must be a bounded dotted exact value without wildcards");
         return scope;
     }
