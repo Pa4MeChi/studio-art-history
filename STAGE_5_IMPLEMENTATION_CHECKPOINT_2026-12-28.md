@@ -191,3 +191,5 @@ The latest checkpoint commit `09c701a3fe956fd2721d2a77a946cdb4647b5ed4` passed C
 - `stage4-security-contracts`: success
 
 The Stage 5 log again verified the pinned Kotlin compiler archive and passed all coordinator, approval, durable-ledger and local TLS transport contract tests.
+
+Clarification: “No public external endpoint was contacted” refers to the controlled art-history data adapter. The CI workflow did retrieve the pinned Kotlin compiler release archive from the official JetBrains GitHub release to compile and test the repository.
