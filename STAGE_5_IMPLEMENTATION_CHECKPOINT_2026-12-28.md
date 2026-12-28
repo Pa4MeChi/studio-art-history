@@ -228,3 +228,33 @@ Important limits: all capability evidence in current tests is synthetic test fix
 The workflow's pinned Kotlin 2.5.0 archive SHA-256 check is a comparison against the release publisher's stated digest. CI previously passed that check and ran the compiler. The earlier provenance note incorrectly said the archive had not been downloaded or checked. It has been corrected to distinguish vendor-digest verification from independent acquisition, archive notice inspection, source-to-binary correspondence and reproducible-build verification, which remain open.
 
 The trust-manifest and LAD code changes require a fresh Stage 3/4/5 CI run on the exact current PR head. Prior green runs do not automatically qualify later commits.
+
+
+## Latest Stage 5 trust-registry and LAD CI qualification checkpoint
+
+**Reviewed PR head:** `34d289b1293d3c4fd8e29cbd0607855face31599`  
+**PR:** #7, still draft/open/unmerged; base remains `construction/art-history-foundation-v0.1`.  
+**Stage 5 push run:** #177 (`52337482196`) — success.  
+**Stage 5 pull-request run:** #178 (`52337484013`) — success.  
+**Stage 3 regression:** #123 (`52337484166`) — success.  
+**Stage 4 regression:** #108 (`52337484044`) — success.
+
+Stage 5 job environment:
+- Ubuntu 24.04
+- Temurin JDK 17.0.21.1
+- Kotlin/JVM 2.5.0
+- Compiler archive vendor SHA-256 check: `kotlin-compiler-2.5.0.zip: OK`
+
+Observed output:
+- common-types contract tests: PASS
+- chronicle contract tests: PASS
+- folio contract tests: PASS
+- arbiter contract tests: PASS
+- signed approval verifier contract tests: PASS
+- trust manifest and signer registry contract tests: PASS
+- LAD platform capability negotiation contract tests: PASS
+- durable ledger contract tests: PASS
+- pinned HTTPS transport contract tests: PASS
+- coordinator contract tests: PASS
+
+The test run is JVM-only. LAD API 28/API 29 fixtures are synthetic and do not certify Android devices. The in-memory trust-state store remains UNQUALIFIED and test-only. No production root/private key was generated. Stage 5 remains incomplete for the production and platform gates listed in the PR body and Stage 5 design.
