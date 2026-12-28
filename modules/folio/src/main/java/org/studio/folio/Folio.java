@@ -146,21 +146,27 @@ public final class Folio {
         Objects.requireNonNull(keys, "keys");
         Objects.requireNonNull(aead, "aead");
         Objects.requireNonNull(random, "random");
+        final KeyReference reference;
+        final SecretKey key;
         try {
-            KeyReference reference = keys.currentKey();
-            SecretKey key = keys.resolve(reference);
+            reference = Objects.requireNonNull(keys.currentKey(), "current key reference");
+            key = keys.resolve(reference);
             if (key == null || !"AES".equalsIgnoreCase(key.getAlgorithm()))
                 throw new GeneralSecurityException("Key source did not return an AES key");
-            byte[] nonce = new byte[NONCE_BYTES];
-            random.nextBytes(nonce);
-            Envelope metadata = new Envelope(objectId, schemaVersion, ENVELOPE_VERSION, classification,
-                    purpose, mediaType, createdAt, plaintext.length, Protection.AES_256_GCM,
-                    Optional.of(reference), nonce, new byte[plaintext.length + 16], Optional.empty());
+        } catch (GeneralSecurityException | RuntimeException exception) {
+            throw new FolioException(Failure.KEY_UNAVAILABLE, "No usable encryption key is available", exception);
+        }
+        byte[] nonce = new byte[NONCE_BYTES];
+        random.nextBytes(nonce);
+        Envelope metadata = new Envelope(objectId, schemaVersion, ENVELOPE_VERSION, classification,
+                purpose, mediaType, createdAt, plaintext.length, Protection.AES_256_GCM,
+                Optional.of(reference), nonce, new byte[plaintext.length + 16], Optional.empty());
+        try {
             byte[] ciphertext = aead.encrypt(key, nonce, associatedData(metadata), plaintext);
             return new Envelope(objectId, schemaVersion, ENVELOPE_VERSION, classification, purpose,
                     mediaType, createdAt, plaintext.length, Protection.AES_256_GCM,
                     Optional.of(reference), nonce, ciphertext, Optional.empty());
-        } catch (GeneralSecurityException exception) {
+        } catch (GeneralSecurityException | RuntimeException exception) {
             throw new FolioException(Failure.PROVIDER_UNAVAILABLE, "Authenticated encryption could not be completed", exception);
         }
     }
@@ -175,10 +181,15 @@ public final class Folio {
                 throw new FolioException(Failure.CORRUPT_PUBLIC_CONTENT, "Public content digest mismatch");
             return content;
         }
+        final SecretKey key;
         try {
             KeyReference reference = envelope.keyReference().orElseThrow();
-            SecretKey key = keys.resolve(reference);
+            key = keys.resolve(reference);
             if (key == null) throw new GeneralSecurityException("Key reference unavailable");
+        } catch (GeneralSecurityException | RuntimeException exception) {
+            throw new FolioException(Failure.KEY_UNAVAILABLE, "Required decryption key is unavailable", exception);
+        }
+        try {
             byte[] plaintext = aead.decrypt(key, envelope.nonce(), associatedData(envelope), envelope.payload());
             if (plaintext.length != envelope.plaintextLength())
                 throw new FolioException(Failure.AUTHENTICATION_FAILED, "Authenticated payload length does not match envelope metadata");
@@ -186,7 +197,7 @@ public final class Folio {
         } catch (AEADBadTagException exception) {
             throw new FolioException(Failure.AUTHENTICATION_FAILED, "Ciphertext authentication failed", exception);
         } catch (GeneralSecurityException | RuntimeException exception) {
-            throw new FolioException(Failure.KEY_UNAVAILABLE, "Required key or cryptographic provider is unavailable", exception);
+            throw new FolioException(Failure.PROVIDER_UNAVAILABLE, "Authenticated decryption provider is unavailable", exception);
         }
     }
 
