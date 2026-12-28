@@ -211,7 +211,7 @@ class TrustManifest private constructor(
             val notBefore = readInstant(bodyInput)
             val expiresAt = readInstant(bodyInput)
             val rootKeyId = readString(bodyInput, MAX_TRUST_STRING_BYTES)
-            val previous = if (bodyInput.readBoolean()) ByteArray(32).also(bodyInput::readFully) else null
+            val previous = if (bodyInput.readBoolean()) ByteArray(32).also { bodyInput.readFully(it) } else null
             val count = bodyInput.readInt()
             require(count in 1..MAX_TRUST_SIGNERS)
             val records = ArrayList<TrustSignerRecord>(count)
@@ -342,9 +342,12 @@ class InMemoryTrustStateStore : TrustStateStore {
 class VerifiedSignerRegistry private constructor(
     val trustDomainId: String,
     val manifestGeneration: Long,
-    private val approvalKeys: Map<String, PublicKey>
+    val manifestExpiresAt: Instant,
+    private val approvalKeys: Map<String, PublicKey>,
+    private val signerRecords: Map<String, TrustSignerRecord>
 ) {
     fun approvalKey(keyId: String): PublicKey? = approvalKeys[keyId]
+    fun signerRecord(keyId: String): TrustSignerRecord? = signerRecords[keyId]
     fun approvalKeys(): Map<String, PublicKey> = approvalKeys
 
     companion object {
@@ -386,6 +389,7 @@ class VerifiedSignerRegistry private constructor(
             }
 
             val active = TreeMap<String, PublicKey>()
+            val activeRecords = TreeMap<String, TrustSignerRecord>()
             manifest.signers.forEach { record ->
                 if (record.status == TrustSignerStatus.ACTIVE &&
                     !now.isBefore(record.validFrom) && now.isBefore(record.validUntil)) {
@@ -394,6 +398,7 @@ class VerifiedSignerRegistry private constructor(
                     require(key.algorithm.equals("Ed25519", ignoreCase = true) ||
                         key.algorithm.equals("EdDSA", ignoreCase = true))
                     require(active.put(record.keyId, key) == null)
+                    require(activeRecords.put(record.keyId, record) == null)
                 }
             }
             val digest = manifest.digestSha256Hex()
@@ -401,8 +406,8 @@ class VerifiedSignerRegistry private constructor(
             check(stateStore.compareAndSet(previous, next)) { "Trust state changed concurrently or could not be committed" }
 
             return VerifiedSignerRegistry(
-                manifest.trustDomainId, manifest.generation,
-                Collections.unmodifiableMap(active)
+                manifest.trustDomainId, manifest.generation, manifest.expiresAt,
+                Collections.unmodifiableMap(active), Collections.unmodifiableMap(activeRecords)
             )
         }
     }
@@ -422,7 +427,20 @@ class ManifestBackedApprovalVerifier(
         if (reference.length !in 1..8192) return false
         val keyId = reference.substringBefore('.', missingDelimiterValue = "")
         val key = registry.approvalKey(keyId) ?: return false
-        return SignedApprovalVerifier(mapOf(keyId to key))
-            .verify(reference, request, policyReference, now)
+        val record = registry.signerRecord(keyId) ?: return false
+        if (!now.isBefore(registry.manifestExpiresAt)) return false
+        if (now.isBefore(record.validFrom) || !now.isBefore(record.validUntil)) return false
+        return try {
+            val parts = reference.split('.')
+            if (parts.size != 3) return false
+            val payload = java.util.Base64.getUrlDecoder().decode(parts[1])
+            val statement = ApprovalStatementCodec.decode(payload)
+            if (statement.issuedAt.isBefore(record.validFrom) ||
+                !statement.issuedAt.isBefore(record.validUntil)) return false
+            SignedApprovalVerifier(mapOf(keyId to key))
+                .verify(reference, request, policyReference, now)
+        } catch (_: Exception) {
+            false
+        }
     }
 }
