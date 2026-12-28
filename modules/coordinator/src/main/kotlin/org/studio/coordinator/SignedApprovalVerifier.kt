@@ -10,6 +10,8 @@ import java.security.PublicKey
 import java.security.Signature
 import java.time.Instant
 import java.util.Base64
+import java.util.Collections
+import java.util.TreeMap
 
 private const val APPROVAL_DOMAIN = "studio.approval.statement.v1"
 private const val MAX_APPROVAL_REFERENCE_CHARS = 8192
@@ -24,7 +26,7 @@ private const val MAX_APPROVAL_ARGUMENTS = 32
  * principal, operation, action, resource, scope, request ID, policy reference
  * and request validity interval.
  */
-data class ApprovalStatement(
+class ApprovalStatement(
     val requestId: String,
     val principalId: String,
     val principalKind: PrincipalKind,
@@ -36,9 +38,13 @@ data class ApprovalStatement(
     val issuedAt: Instant,
     val expiresAt: Instant,
     val policyReference: String,
-    val arguments: Map<String, String>,
-    val payloadSha256: ByteArray
+    arguments: Map<String, String>,
+    payloadSha256: ByteArray
 ) {
+    val arguments: Map<String, String> = Collections.unmodifiableMap(TreeMap(arguments))
+    private val payloadDigest = payloadSha256.clone()
+    val payloadSha256: ByteArray get() = payloadDigest.clone()
+
     init {
         require(requestId.isNotBlank() && principalId.isNotBlank())
         require(operationId.isNotBlank() && actionId.isNotBlank())
@@ -48,7 +54,7 @@ data class ApprovalStatement(
         require(arguments.size <= MAX_APPROVAL_ARGUMENTS)
         require(arguments.keys.all { it.isNotBlank() && it.length <= 64 })
         require(arguments.values.all { it.length <= 2048 })
-        require(payloadSha256.size == 32)
+        require(payloadDigest.size == 32)
     }
 
     override fun equals(other: Any?): Boolean =
@@ -65,9 +71,9 @@ data class ApprovalStatement(
             expiresAt == other.expiresAt &&
             policyReference == other.policyReference &&
             arguments == other.arguments &&
-            MessageDigest.isEqual(payloadSha256, other.payloadSha256)
+            MessageDigest.isEqual(payloadDigest, other.payloadDigest)
 
-    override fun hashCode(): Int = 31 * requestId.hashCode() + payloadSha256.contentHashCode()
+    override fun hashCode(): Int = 31 * requestId.hashCode() + payloadDigest.contentHashCode()
 
     companion object {
         fun fromRequest(
@@ -227,7 +233,7 @@ class SignedApprovalVerifier(trustedKeys: Map<String, PublicKey>) : ApprovalVeri
             val payload = decoder.decode(parts[1])
             val signatureBytes = decoder.decode(parts[2])
             if (payload.size !in 1..MAX_APPROVAL_PAYLOAD_BYTES) return false
-            if (signatureBytes.size !in 32..MAX_APPROVAL_SIGNATURE_BYTES) return false
+            if (signatureBytes.size != 64) return false
             val statement = ApprovalStatementCodec.decode(payload)
             if (statement.issuedAt.isAfter(now.plusSeconds(30))) return false
             if (!now.isBefore(statement.expiresAt)) return false
