@@ -9,17 +9,18 @@ KOTLIN_HOME="$CACHE_ROOT/kotlin-$KOTLIN_VERSION"
 ARCHIVE="$CACHE_ROOT/kotlin-compiler-$KOTLIN_VERSION.zip"
 mkdir -p "$CACHE_ROOT"
 
-if [ ! -x "$KOTLIN_HOME/kotlinc/bin/kotlinc" ]; then
-  command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
-  command -v sha256sum >/dev/null 2>&1 || { echo "sha256sum is required" >&2; exit 1; }
-  command -v unzip >/dev/null 2>&1 || { echo "unzip is required" >&2; exit 1; }
+command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
+command -v sha256sum >/dev/null 2>&1 || { echo "sha256sum is required" >&2; exit 1; }
+command -v unzip >/dev/null 2>&1 || { echo "unzip is required" >&2; exit 1; }
+if [ ! -f "$ARCHIVE" ]; then
   curl --fail --location --retry 2 \
     "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip" \
     --output "$ARCHIVE"
-  printf '%s  %s\n' "$KOTLIN_SHA256" "$ARCHIVE" | sha256sum --check -
-  mkdir -p "$KOTLIN_HOME"
-  unzip -q "$ARCHIVE" -d "$KOTLIN_HOME"
 fi
+printf '%s  %s\n' "$KOTLIN_SHA256" "$ARCHIVE" | sha256sum --check -
+rm -rf "$KOTLIN_HOME"
+mkdir -p "$KOTLIN_HOME"
+unzip -q "$ARCHIVE" -d "$KOTLIN_HOME"
 
 KOTLINC="$KOTLIN_HOME/kotlinc/bin/kotlinc"
 "$KOTLINC" -version
