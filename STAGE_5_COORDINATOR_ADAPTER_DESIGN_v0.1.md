@@ -113,7 +113,7 @@ Audit events should record request ID, operation ID, adapter ID, policy referenc
 
 Do not record secrets, authorization headers, raw credentials, private payloads, full user content or unrestricted process output. Redaction must occur before persistence. Audit write failure for a security-significant operation must follow an explicit fail-closed policy; it must not be silently ignored.
 
-The Stage 3 `chronicle` interface is not yet a durable audit store. No durability claim may be made until a production backend and its crash/recovery behaviour are implemented and tested.
+The Stage 3 `chronicle` interface remains a contract, not a durable audit store. Stage 5 now includes a separate bounded file-backed replay ledger and redacted audit sink with inter-process locking, forced writes, tail-truncation recovery and an unkeyed SHA-256 hash chain. These are initial JVM adapters, not yet production-qualified: power-loss behaviour, filesystem/ACL differences, backup/restore, cross-process stress and platform-specific recovery remain unverified. The hash chain detects accidental corruption or reordering but does not authenticate against a malicious writer.
 
 ## 7. Required failure behaviour
 
@@ -139,6 +139,8 @@ Tests must cover at least:
 - exact resource/scope substitution;
 - default-deny and explicit-deny precedence;
 - approval binding, expiry, mismatch and replay;
+- durable replay across restart, concurrent claims, expired-entry compaction, torn-tail recovery and corruption fail-closed behaviour;
+- redacted file-audit persistence and audit-record validation;
 - policy/principal/replay verifier exceptions;
 - adapter capability declaration and allow-list enforcement;
 - cancellation and deadline propagation;
