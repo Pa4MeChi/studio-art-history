@@ -250,3 +250,6 @@ The immutable segment contract suite now launches eight independent JVMs, each a
 The store also enforces a provisional 16 MiB aggregate segment-file ceiling. It refuses a new segment before creating a temp file when the ceiling would be exceeded, and rejects a recovered segment set that already exceeds the configured limit. This is a fail-closed capacity bound, not a retention period or deletion rule. The contract test uses a deliberately tiny configured limit to verify no prior segment is rewritten.
 
 A local container smoke test using Kotlin/JVM 1.9 and JDK 21 compiled the new segment source against minimal interface stubs and passed the segment contract scenarios, including eight independent JVM writers. This is supplementary local evidence only; the repository's pinned Kotlin 2.5.0/JDK17 CI result for the exact PR head is still required.
+
+
+The orphan-recovery rule is deliberately narrow: only a temp file demonstrably too short or ending in an incomplete encoded frame is quarantined. A complete frame with an invalid header, digest, sequence, filename or predecessor is not quarantined and still blocks recovery. Orphan files are never auto-deleted and their bytes count toward the 16 MiB provisional capacity ceiling.
