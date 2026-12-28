@@ -2,7 +2,7 @@
 
 **Status:** preparation only; implementation has not begun.  
 **Repository:** `Pa4MeChi/studio-art-history`  
-**Precondition:** Stage 3 contract foundation is submitted for review in PR #2. It remains unmerged.
+**Precondition:** Stage 3 contract foundation was merged through PR #2 into `construction/art-history-foundation-v0.1` on 2026-12-28 (squash commit `9494157c5a3cddbc6ed312e0dd7e07967a1ca185`).
 
 ## 1. Objective
 
