@@ -156,6 +156,7 @@ fun runDurableLedgerContractTests() {
         check(Files.size(auditPath) > 0)
         check(!audit.append(event.copy(requestId = "contains secret")))
 
+        runImmutableAuditSegmentContractTests()
         println("durable ledger contract tests: PASS")
     } finally {
         directory.toFile().deleteRecursively()
