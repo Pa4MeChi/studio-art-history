@@ -32,12 +32,18 @@ class FixedHttpsRoute(
         this.allowedQueryKeys.forEach { require(it.matches(Regex("[A-Za-z][A-Za-z0-9_-]{0,39}"))) }
         require(this.approvedAddresses.size <= 8)
         this.approvedAddresses.forEach { literal ->
-            require(literal.matches(Regex("[0-9A-Fa-f:.]+")) && (literal.contains(':') || literal.contains('.'))) {
-                "Approved address must be a numeric IPv4 or IPv6 literal"
-            }
-            val parsed = java.net.InetAddress.getByName(literal)
-            require(if (literal.contains(':')) parsed is java.net.Inet6Address else parsed is java.net.Inet4Address) {
-                "Approved address literal has an invalid address family"
+            if (literal.contains(':')) {
+                require(literal.matches(Regex("[0-9A-Fa-f:]+"))) {
+                    "Approved IPv6 address must be a numeric literal without a zone identifier"
+                }
+                require(java.net.InetAddress.getByName(literal) is java.net.Inet6Address) {
+                    "Approved IPv6 address literal is invalid"
+                }
+            } else {
+                val octets = literal.split('.')
+                require(octets.size == 4 && octets.all {
+                    it.matches(Regex("0|[1-9][0-9]{0,2}") && it.toInt() <= 255
+                }) { "Approved IPv4 address must be a canonical dotted-quad literal" }
             }
         }
     }
