@@ -321,3 +321,58 @@ The ledger now exposes `LedgerPermissionVerifier` for non-POSIX deployments. If 
 The Stage 5 log confirms Kotlin 2.5.0/JDK 17.0.21.1, vendor SHA-256 check success, and PASS for all contract suites including durable ledger. The current head therefore compiles and passes the JVM regression suite with the new non-POSIX ACL fail-closed contract.
 
 This does not qualify a non-POSIX verifier: none is implemented. It means a non-POSIX deployment cannot open the ledger through this adapter unless a separately supplied verifier approves the file ACL. Windows ACL implementation and testing remain open.
+
+
+## Filesystem durability investigation and immutable audit segments — 2026-12-29
+
+### Source-level findings
+
+- Linux `fsync(2)` explicitly distinguishes file-content/metadata synchronization from persistence of the containing directory entry. The directory must also be synchronized after namespace changes. The Stage 5 candidate now uses a JDK directory `FileChannel.force(true)` adapter and fails closed if the provider cannot perform it.
+- Microsoft documents `FlushFileBuffers` for file handles, but a supported, portable ordinary-user directory-handle flush sequence is not established by the reviewed Win32 API contract. No Windows ACL or directory-sync adapter is claimed.
+- Android internal app-specific storage is protected from other apps under the normal app sandbox and encrypted on API29+, but this does not protect against same-UID compromise, root, or privileged actors. Auto Backup includes most app data by default unless configured; `noBackupFilesDir` is excluded. A future Android integration must keep replay/trust anti-rollback state outside ordinary backup and quarantine restored state unless independently reconciled.
+- A complete earlier snapshot of a valid unkeyed hash chain is indistinguishable from the latest local state. Detecting stale-snapshot restore requires a separate freshness/rollback anchor.
+- A process with the same user privileges can rewrite owner-only files and recompute an unkeyed hash chain. Same-principal malicious modification is not resisted by file permissions or the current digest chain; a separate security principal or independent protected anchor is required.
+
+### Implemented candidate
+
+New source: `modules/coordinator/src/main/kotlin/org/studio/coordinator/ImmutableAuditSegments.kt`.
+
+- `DirectorySync` abstraction and JDK `FileChannelDirectorySync` adapter.
+- Stable lock file, JVM-local lock plus OS file lock, owner-only POSIX file creation/readback, and non-POSIX fail-closed ACL verifier port.
+- One redacted audit event per immutable sealed segment. Each segment binds sequence, unique ID, predecessor digest, bounded payload and a domain-separated SHA-256 digest.
+- Publication order: create private temporary sibling, write, force file, atomic rename only, sync parent directory, then acknowledge.
+- No copy/delete or non-atomic fallback. No segment overwrite or automatic deletion.
+- Complete forced pending segment is validated and promoted on recovery. Incomplete or ambiguous pending state is preserved and fails closed.
+- Retry with the same segment ID and identical payload is idempotent; reuse of an ID with different content is rejected.
+- The audit adapter derives its idempotency ID from canonical redacted event bytes.
+
+One file per event is deliberately conservative but may have high inode and directory-metadata overhead. Do not select batching or retention until actual device/filesystem growth is measured.
+
+### Deterministic fault-injection tests added
+
+New test source: `modules/coordinator/src/test/kotlin/org/studio/coordinator/ImmutableAuditSegmentContractTest.kt`, invoked by the Stage 5 durable-ledger suite.
+
+Coverage includes:
+- normal multi-segment append/read and idempotent retry;
+- interruption after temporary-file creation: incomplete pending file is preserved and recovery fails closed;
+- interruption after file force: complete pending segment is promoted and directory-synced on recovery;
+- interruption after atomic rename: published segment is recovered;
+- injected write failure analogous to ENOSPC/EIO: ambiguous temp file is preserved and recovery fails closed;
+- injected directory-sync failure: append reports an uncertain result and restart validates visible state;
+- segment digest tampering: recovery rejects the altered segment.
+
+These are software fault injections, not actual quota exhaustion, kernel crash, controller-cache loss or physical power removal. The JDK directory-force call has been independently smoke-tested in the current Linux container; that is not a repository CI result or a filesystem qualification.
+
+### Evidence still not established
+
+- No GitHub Actions run has yet been observed for the new head. The prior green Stage 3/4/5 runs apply only to their exact earlier source head.
+- No physical hardware power-loss test.
+- No ext4/XFS/Btrfs/F2FS/overlayfs/removable/network filesystem matrix.
+- No actual filesystem-full or quota-limited-volume test.
+- No Windows ACL verifier, Windows directory-sync adapter, NTFS/ReFS test or Windows cross-process lock qualification.
+- No Android API28/API29 device test, Redmi test, F2FS/ext4 device identification, Android directory-sync test, backup/restore test or Keystore lifecycle test.
+- No independent anti-rollback anchor for stale-snapshot detection.
+- No protection against a malicious same-user/same-UID process rewriting the segment set.
+- No production audit retention, archive or deletion policy.
+
+Stage 5 remains incomplete. Do not claim that the user-requested hardware and cross-platform proof requirements have been demonstrated. Do not start Stage 6.
