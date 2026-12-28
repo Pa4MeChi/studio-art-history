@@ -141,3 +141,19 @@ The pinned HTTPS transport was verified by a local TLS fixture. The latest run i
 **Stage 4 regression:** `stage4-security-contracts` — PASS
 
 No real public external endpoint was contacted. The production external adapter remains disabled pending operational route review and hard cancellation for blocked socket writes.
+
+## Follow-on hardening — immutable capability inputs and denial audit
+
+Request argument maps, operation scope sets, route query-key/address-pin sets and the external adapter route registry are now defensively copied into unmodifiable collections. This prevents callers from mutating authorization or route constraints after construction.
+
+The coordinator also emits bounded, typed denial audit events for invalid requests, unknown operations/adapters, action/scope/resource mismatches, authorization failures and approval failures. Audit records remain payload-free and credential-free.
+
+Contract tests now assert that request/operation/route collections cannot be mutated through casts to mutable collection interfaces.
+
+**CI run:** 52228415764 — success  
+**Verified source commit:** `8f416311d068632f467f37103934d908f00f567f`  
+**Stage 5:** `stage5-kotlin-contracts` — PASS  
+**Stage 3:** `stage3-contracts` — PASS  
+**Stage 4:** `stage4-security-contracts` — PASS
+
+The Stage 5 suite includes signed-approval verification, durable replay/audit, local TLS transport integration and coordinator contracts.
