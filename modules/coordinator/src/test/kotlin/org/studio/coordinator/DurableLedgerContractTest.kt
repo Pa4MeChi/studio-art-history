@@ -4,12 +4,15 @@ import org.studio.commons.types.CommonTypes.Identifier
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.StandardOpenOption
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 fun runDurableLedgerContractTests() {
     val now = Instant.parse("2026-12-28T06:00:00Z")
@@ -40,16 +43,86 @@ fun runDurableLedgerContractTests() {
             pool.shutdownNow()
         }
 
-        val tornPath = directory.resolve("torn-replay.log")
-        val tornGuard = FileReplayGuard(tornPath, Clock.fixed(now, ZoneOffset.UTC))
-        check(tornGuard.claimOnce(Identifier("request", "before-torn-tail"), expiry))
-        FileChannel.open(tornPath, StandardOpenOption.WRITE).use { channel ->
-            channel.position(channel.size())
-            channel.write(ByteBuffer.wrap(byteArrayOf(0x53, 0x41, 0x48)))
-            channel.force(true)
+        // Exercise recovery at several incomplete-frame boundaries. A valid
+        // prefix must survive; only the incomplete final frame may be truncated.
+        val recoveryBase = directory.resolve("recovery-base.log")
+        val firstRecoveryId = Identifier("request", "recovery-first")
+        val secondRecoveryId = Identifier("request", "recovery-second")
+        check(FileReplayGuard(recoveryBase, Clock.fixed(now, ZoneOffset.UTC))
+            .claimOnce(firstRecoveryId, expiry))
+        val firstFrameBytes = Files.readAllBytes(recoveryBase)
+        val completeTwoFrame = directory.resolve("recovery-complete.log")
+        check(FileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
+            .claimOnce(firstRecoveryId, expiry))
+        check(FileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
+            .claimOnce(secondRecoveryId, expiry))
+        val fullBytes = Files.readAllBytes(completeTwoFrame)
+        val secondFrame = fullBytes.copyOfRange(firstFrameBytes.size, fullBytes.size)
+        val cutPoints = listOf(1, 11, 12, 13, 40, secondFrame.size - 1).distinct()
+            .filter { it in 1 until secondFrame.size }
+        check(cutPoints.size >= 5)
+        cutPoints.forEachIndexed { index, cut ->
+            val partialPath = directory.resolve("recovery-partial-$index.log")
+            Files.write(partialPath, firstFrameBytes + secondFrame.copyOfRange(0, cut))
+            val recovered = FileReplayGuard(partialPath, Clock.fixed(now, ZoneOffset.UTC))
+            check(!recovered.claimOnce(firstRecoveryId, expiry))
+            check(recovered.claimOnce(secondRecoveryId, expiry))
         }
-        check(FileReplayGuard(tornPath, Clock.fixed(now, ZoneOffset.UTC))
-            .claimOnce(Identifier("request", "after-torn-tail"), expiry))
+
+        // Independent JVM processes contend on one request ID. Exactly one may win.
+        val crossProcessPath = directory.resolve("cross-process-replay.log")
+        val javaName = if (System.getProperty("os.name").startsWith("Windows", true)) "java.exe" else "java"
+        val javaExecutable = Path.of(System.getProperty("java.home"), "bin", javaName).toString()
+        val classPath = System.getProperty("java.class.path")
+        val children = (1..8).map {
+            ProcessBuilder(
+                javaExecutable, "-cp", classPath,
+                "org.studio.coordinator.CoordinatorContractTestKt",
+                "--replay-child", crossProcessPath.toString(), "cross-process-one-winner",
+                now.toString(), expiry.toString()
+            ).redirectErrorStream(true).start()
+        }
+        val childResults = children.map { process ->
+            if (!process.waitFor(30, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                error("Cross-process ledger contender timed out")
+            }
+            val output = process.inputStream.bufferedReader().readText().trim()
+            check(process.exitValue() == 0) { "Cross-process contender failed: $output" }
+            output
+        }
+        check(childResults.count { it == "CLAIMED" } == 1)
+        check(childResults.count { it == "REJECTED" } == 7)
+
+        // POSIX files must be created owner-only, not opened broadly and chmodded later.
+        if (Files.getFileStore(directory).supportsFileAttributeView("posix")) {
+            val ownerOnly = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
+            check(Files.getPosixFilePermissions(crossProcessPath) == ownerOnly)
+            check(Files.getPosixFilePermissions(
+                crossProcessPath.resolveSibling(crossProcessPath.fileName.toString() + ".lock")
+            ) == ownerOnly)
+        }
+
+        // Final-component symlinks and symlinked parent directories are rejected.
+        val symlinkTarget = directory.resolve("symlink-target.log")
+        Files.write(symlinkTarget, byteArrayOf(1))
+        val symlinkPath = directory.resolve("symlink-ledger.log")
+        val symlinkChecks = runCatching {
+            Files.createSymbolicLink(symlinkPath, symlinkTarget.fileName)
+            runCatching {
+                FileReplayGuard(symlinkPath, Clock.fixed(now, ZoneOffset.UTC))
+                    .claimOnce(Identifier("request", "symlink-denied"), expiry)
+            }.isFailure
+        }
+        if (symlinkChecks.isSuccess) check(symlinkChecks.getOrThrow())
+        val linkedDirectory = directory.resolve("linked-directory")
+        val linkedDirectoryChecks = runCatching {
+            Files.createSymbolicLink(linkedDirectory, directory)
+            runCatching {
+                FileReplayGuard(linkedDirectory.resolve("ledger.log"))
+            }.isFailure
+        }
+        if (linkedDirectoryChecks.isSuccess) check(linkedDirectoryChecks.getOrThrow())
 
         val reuseAfterExpiry = FileReplayGuard(replayPath, Clock.fixed(now.plusSeconds(121), ZoneOffset.UTC))
         check(reuseAfterExpiry.claimOnce(id, now.plusSeconds(300)))
