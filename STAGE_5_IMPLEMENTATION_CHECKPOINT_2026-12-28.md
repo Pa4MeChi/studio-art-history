@@ -168,3 +168,17 @@ The controlled external adapter now has an explicit `enabled = false` default. D
 **Stage 4 regression:** `stage4-security-contracts` — PASS
 
 No production route has been configured or enabled.
+
+## Current review checkpoint — Stage 5 contracts and documentation
+
+The latest reviewed PR head includes the expanded Stage 5 completion gate, explicit default-disabled adapter invariant, provenance policy, README identity assets and ruleset recommendation.
+
+**PR head:** `921c35e6790f55824054e17448e6e989fcbbc7aa`  
+**CI run:** 52228906359 — success  
+**Stage 5:** `stage5-kotlin-contracts` — PASS  
+**Stage 3:** `stage3-contracts` — PASS  
+**Stage 4:** `stage4-security-contracts` — PASS
+
+The Stage 5 test output confirms Kotlin compiler archive checksum verification and PASS results for common-types, chronicle, folio, arbiter, signed approval verifier, durable ledger, pinned HTTPS transport and coordinator contracts.
+
+Stage 5 remains incomplete. The remaining security-critical work is trusted approval-key provisioning and signer lifecycle, production qualification of replay/audit durability, hard cancellation for blocked I/O, OS-enforced egress restrictions, and platform-specific verification. The external adapter remains disabled by default and no public endpoint has been contacted.
