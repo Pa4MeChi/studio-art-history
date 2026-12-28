@@ -160,7 +160,7 @@ fun runPinnedHttpsTransportContractTests() {
         check(runCatching {
             mismatchTransport.get(mismatchRoute, emptyMap(), Instant.parse("2026-12-28T07:00:10Z")) { false }
         }.isFailure)
-        mismatchFuture.get(10, TimeUnit.SECONDS)
+        check(runCatching { mismatchFuture.get(10, TimeUnit.SECONDS) }.isFailure)
 
         val publicTransport = PinnedHttpsTransport(Clock.systemUTC())
         check(runCatching {
