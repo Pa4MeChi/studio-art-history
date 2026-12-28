@@ -5,6 +5,8 @@ import org.studio.commons.types.CommonTypes.SchemaVersion;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.studio.arbiter.Arbiter.*;
 
@@ -28,6 +30,7 @@ public final class ArbiterContractTest {
         duplicateRulesRejected();
         policyFingerprintStableAndSensitiveToChange();
         untrustedPolicyAndPrincipalFailClosed();
+        replayedRequestsDenied();
         System.out.println("arbiter contract tests: PASS");
     }
 
@@ -102,20 +105,46 @@ public final class ArbiterContractTest {
     private static void untrustedPolicyAndPrincipalFailClosed() {
         AuthorizationRequest request = request("catalogue.read", NOW.plusSeconds(60));
         Policy policy = policy(List.of(rule(Effect.ALLOW, RESOURCE, "catalogue.read")));
-        Decision untrustedPolicy = Arbiter.evaluate(request, policy, NOW, candidate -> false, (id, type) -> true);
+        Decision untrustedPolicy = Arbiter.evaluate(request, policy, NOW, candidate -> false, (id, type) -> true, new InMemoryReplayGuard());
         check(!untrustedPolicy.allowed() && untrustedPolicy.reason() == Reason.POLICY_UNVERIFIED,
                 "untrusted policy fails closed");
-        Decision unverifiedPrincipal = Arbiter.evaluate(request, policy, NOW, candidate -> true, (id, type) -> false);
+        Decision unverifiedPrincipal = Arbiter.evaluate(request, policy, NOW, candidate -> true, (id, type) -> false, new InMemoryReplayGuard());
         check(!unverifiedPrincipal.allowed() && unverifiedPrincipal.reason() == Reason.PRINCIPAL_UNVERIFIED,
                 "unverified principal fails closed");
         Decision verifierCrash = Arbiter.evaluate(request, policy, NOW,
-                candidate -> { throw new IllegalStateException("verifier unavailable"); }, (id, type) -> true);
+                candidate -> { throw new IllegalStateException("verifier unavailable"); }, (id, type) -> true, new InMemoryReplayGuard());
         check(!verifierCrash.allowed() && verifierCrash.reason() == Reason.POLICY_UNVERIFIED,
                 "verifier failure fails closed");
     }
 
+    private static void replayedRequestsDenied() {
+        AuthorizationRequest request = request("catalogue.read", NOW.plusSeconds(60));
+        Policy policy = policy(List.of(rule(Effect.ALLOW, RESOURCE, "catalogue.read")));
+        InMemoryReplayGuard guard = new InMemoryReplayGuard();
+        Decision first = Arbiter.evaluate(request, policy, NOW, candidate -> true,
+                (id, type) -> true, guard);
+        Decision replay = Arbiter.evaluate(request, policy, NOW, candidate -> true,
+                (id, type) -> true, guard);
+        check(first.allowed(), "first request may be allowed");
+        check(!replay.allowed() && replay.reason() == Reason.REQUEST_REPLAYED,
+                "duplicate request ID is denied");
+        Decision unavailable = Arbiter.evaluate(request("catalogue.read", NOW.plusSeconds(60)), policy, NOW,
+                candidate -> true, (id, type) -> true, (id, expiry) -> {
+                    throw new IllegalStateException("replay store unavailable");
+                });
+        check(!unavailable.allowed() && unavailable.reason() == Reason.REPLAY_GUARD_UNAVAILABLE,
+                "replay guard failure denies");
+    }
+
+    private static final class InMemoryReplayGuard implements RequestReplayGuard {
+        private final Set<Identifier> claimed = new HashSet<>();
+        @Override public boolean claimOnce(Identifier requestId, Instant expiresAt) {
+            return claimed.add(requestId);
+        }
+    }
+
     private static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now) {
-        return Arbiter.evaluate(request, policy, now, candidate -> true, (id, type) -> true);
+        return Arbiter.evaluate(request, policy, now, candidate -> true, (id, type) -> true, new InMemoryReplayGuard());
     }
 
     private static AuthorizationRequest request(String scope, Instant expires) {
