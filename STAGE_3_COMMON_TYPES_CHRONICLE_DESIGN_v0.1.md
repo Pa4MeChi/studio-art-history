@@ -26,9 +26,9 @@ The first slice uses Java 17 and only the JDK. This is a provisional portable JV
 5. Atomic batch append: every new event commits, or none do.
 6. A production implementation may report committed only after its documented durability boundary.
 7. Checkpoints identify stream, committed sequence, head-event digest and creation time.
-8. Recovery verifies checkpoint ownership and head digest before returning later events.
+8. Recovery verifies checkpoint stream ownership and compares the stored head digest with the event at the checkpoint sequence before returning later events. This detects a stale or inconsistent checkpoint relative to the current journal; it does not authenticate the checkpoint or journal against an attacker able to rewrite both.
 
-The in-memory implementation is test-only. It validates ordering, idempotency, batch atomicity and checkpoint semantics in one process. It does **not** prove crash durability, fsync behaviour, filesystem atomicity, or resistance to storage tampering.
+The in-memory implementation is test-only. It validates ordering, exact replay, event-ID and idempotency-key conflicts, multi-stream batch handling, batch atomicity and checkpoint consistency in one process. It does **not** prove crash durability, fsync behaviour, filesystem atomicity, concurrency across processes, or resistance to storage tampering. Checkpoint digest comparison is an internal consistency check, not cryptographic authentication.
 
 ## Event digest representation
 A deterministic binary encoding is used only as digest input for the current contract tests. Fields are length-prefixed UTF-8 or fixed-width big-endian integers in a documented order. This is not a general interchange format or frozen wire protocol. Its unkeyed digest cannot authenticate an attacker-controlled journal.
