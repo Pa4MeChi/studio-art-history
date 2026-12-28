@@ -30,6 +30,11 @@ fun main() {
         Arbiter.RequestReplayGuard { id, _ -> replayIds.add(id.value()) }
     )
     val calls = AtomicInteger()
+    val capabilityGate = ExecutionCapabilityGate { operationId, required, _ ->
+        CapabilityDecision(true, "jvm17-test-fixture",
+            required.sorted().map { CapabilityFinding(it, CapabilityEvidenceStatus.VERIFIED, "test-only-fixture") },
+            "test fixture only")
+    }
     val route = FixedHttpsRoute(
         "museum-catalogue",
         URI("https://museum.example/api/record"),
@@ -52,7 +57,7 @@ fun main() {
     val approval = ApprovalVerifier { ref, request, policyRef, _ ->
         ref == "approved-once" && request.operationId == "lookup-record" && policyRef.isNotBlank()
     }
-    val coordinator = Coordinator(listOf(operation), listOf(external), gate, approval, audit, clock)
+    val coordinator = Coordinator(listOf(operation), listOf(external), gate, approval, audit, capabilityGate, clock)
 
     fun request(
         id: String,
@@ -150,6 +155,8 @@ fun main() {
     check(noRedirectRoute.isFailure)
 
     runSignedApprovalVerifierContractTests()
+    runTrustManifestContractTests()
+    runLiaisonAssuranceDeskContractTests()
     runTrustManifestContractTests()
     runDurableLedgerContractTests()
     runPinnedHttpsTransportContractTests()
