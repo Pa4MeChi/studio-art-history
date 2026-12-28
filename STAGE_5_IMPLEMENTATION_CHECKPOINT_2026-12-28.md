@@ -309,3 +309,15 @@ The prior in-place replay compaction was removed. Expired entries are ignored bu
 ## Non-POSIX ACL fail-closed contract
 
 The ledger now exposes `LedgerPermissionVerifier` for non-POSIX deployments. If the filesystem does not support POSIX permissions, the replay/audit adapter refuses to open the ledger unless the composition root supplies a verifier that confirms owner-only ACLs for the specific file. No Windows ACL verifier is currently implemented or qualified. This avoids silently treating an unverified default ACL as secure.
+
+
+## Final regression result for the non-POSIX ACL gate
+
+**Tested source head:** `8c093fa63964dcc75ecf5d0e7f644e2f469bb7ef`  
+**Stage 5 pull-request run:** #205 (`52348444443`) — success.  
+**Stage 4 regression:** #120 (`52348444424`) — success.  
+**Stage 3 regression:** #135 (`52348444371`) — success.
+
+The Stage 5 log confirms Kotlin 2.5.0/JDK 17.0.21.1, vendor SHA-256 check success, and PASS for all contract suites including durable ledger. The current head therefore compiles and passes the JVM regression suite with the new non-POSIX ACL fail-closed contract.
+
+This does not qualify a non-POSIX verifier: none is implemented. It means a non-POSIX deployment cannot open the ledger through this adapter unless a separately supplied verifier approves the file ACL. Windows ACL implementation and testing remain open.
