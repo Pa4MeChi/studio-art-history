@@ -157,3 +157,14 @@ Contract tests now assert that request/operation/route collections cannot be mut
 **Stage 4:** `stage4-security-contracts` — PASS
 
 The Stage 5 suite includes signed-approval verification, durable replay/audit, local TLS transport integration and coordinator contracts.
+
+## Explicit external-adapter disablement
+
+The controlled external adapter now has an explicit `enabled = false` default. Dispatch fails before the transport is called unless the composition root deliberately opts in. The contract suite verifies the default-disabled behaviour and confirms that the transport receives no call.
+
+**CI run:** 52228584969 — success  
+**Verified source commit:** `c759f362d4ed3f1ff5b451ddfbf3b5968abc2b60`  
+**Stage 5:** `stage5-kotlin-contracts` — PASS  
+**Stage 4 regression:** `stage4-security-contracts` — PASS
+
+No production route has been configured or enabled.
