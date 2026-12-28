@@ -107,10 +107,9 @@ class PinnedHttpsTransport private constructor(
             socket.startHandshake()
             checkActive(deadline, cancelled)
 
-            socket.getOutputStream().use { output ->
-                output.write(request)
-                output.flush()
-            }
+            val output = socket.getOutputStream()
+            output.write(request)
+            output.flush()
             val input = socket.getInputStream()
             val response = readResponse(input, socket, route.maxResponseBytes, deadline, cancelled)
             return response
