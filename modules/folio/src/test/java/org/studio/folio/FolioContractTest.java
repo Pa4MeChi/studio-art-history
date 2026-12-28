@@ -63,6 +63,11 @@ public final class FolioContractTest {
                 original.createdAt(), original.plaintextLength(), original.protection(), original.keyReference(),
                 original.nonce(), original.payload(), original.publicContentDigest());
         expectFailure(Failure.AUTHENTICATION_FAILED, () -> open(changedObject, keys, new JcaAesGcm()));
+        Envelope changedTimestamp = new Envelope(original.objectId(), original.schemaVersion(),
+                original.envelopeVersion(), original.classification(), original.purpose(), original.mediaType(),
+                original.createdAt().plusSeconds(1), original.plaintextLength(), original.protection(),
+                original.keyReference(), original.nonce(), original.payload(), original.publicContentDigest());
+        expectFailure(Failure.AUTHENTICATION_FAILED, () -> open(changedTimestamp, keys, new JcaAesGcm()));
     }
 
     private static void wrongAndMissingKeysRejected() throws Exception {
