@@ -106,3 +106,24 @@ Added `DurableLedger.kt`:
 Tests cover restart persistence, concurrent claims, expired-ID reuse after expiry, torn-tail recovery, full-frame corruption rejection, and audit-record validation.
 
 **Important limits:** this is initial JVM implementation evidence, not proof of crash/power-loss durability or cross-platform filesystem security. The parent directory must be pre-provisioned and trusted. The hash chain is unkeyed and therefore detects accidental corruption/reordering, not a malicious writer able to rewrite the ledger. The audit file is bounded at 16 MiB and has no archival/rotation workflow; on capacity exhaustion it fails closed. Cross-process stress, permission checks, backup/restore and platform-specific recovery remain to be tested.
+
+## Durable replay and audit verification
+
+**CI run:** 52227287913 — success  
+**Verified source commit:** `c14e016cec40b422ae9a853f38d61639e5f8d273`  
+**Check names:** `stage3-contracts`, `stage4-security-contracts`, `stage5-kotlin-contracts` — all successful.
+
+The Stage 5 output includes:
+- signed approval verifier contract tests: PASS
+- durable ledger contract tests: PASS
+- coordinator contract tests: PASS
+
+The durable-ledger test suite verified:
+1. A request ID remains claimed when a new guard instance opens the same ledger.
+2. Twelve concurrent JVM callers using separate guard instances produce exactly one successful claim.
+3. An incomplete trailing frame is truncated during recovery and a subsequent claim succeeds.
+4. An expired request ID can be reused after expiry, with expired entries compacted.
+5. A corrupted complete record is rejected rather than silently repaired.
+6. Audit events persist, while malformed identifier fields are rejected.
+
+A preceding CI attempt failed at compilation because the Kotlin `withLock` extension import was missing. That defect was corrected; the final run above passed. The failure is retained in the engineering history.
