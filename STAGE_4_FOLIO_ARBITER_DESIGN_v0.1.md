@@ -99,13 +99,17 @@ The Stage 4 workflow compiles each module independently against `common-types` u
 
 ### Recorded CI evidence
 
-- GitHub Actions workflow run: [52217258662](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217258662)
-- The job log checked out PR #5's merge test tree `4ad139a96181b4b03bb68e268398c3ab5058c5d2`, which included the then-current branch head and all Stage 4 contract tests.
+Final Stage 4 PR verification:
+- GitHub Actions workflow run: [52217521426](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217521426)
+- The job checked out PR #6's merge test tree `958c8ef54d7f5f8a9206b80e69eb6d216c9836d1`, containing the final Stage 4 branch head `2c44b293492b61a39fdc0d993b262cbaa60942e5`.
 - Compiler: `javac 17.0.21.1`.
 - Exact output: `common-types contract tests: PASS`, `chronicle contract tests: PASS`, `folio contract tests: PASS`, `arbiter contract tests: PASS`.
-- An earlier run exposed an invalid exact-scope regex in Arbiter. It failed the test suite; the regex was corrected and the subsequent PR merge-tree run passed. The failed run is retained as evidence of the defect and its correction, not hidden.
+- This final test tree includes the request replay guard, duplicate-request rejection and replay-store-failure denial tests.
 
-The passing run verifies the code/test tree represented by that PR merge commit. It does not verify future changes made after that run. It does not test:
+Earlier run [52217258662](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217258662) passed the earlier Stage 4 slice before the replay-guard extension. An initial run exposed an invalid exact-scope regex in Arbiter; it failed the test suite. The regex was corrected and subsequent PR runs passed. The failed run is retained as evidence of the defect and its correction, not hidden.
+
+The passing run verifies the code/test tree represented by the final PR merge test commit. It does not verify future changes made after that run.
+It does not test:
 - Android Keystore, StrongBox or hardware-backed key properties;
 - a real key store, key recovery or backup/restore;
 - database or filesystem durability;
