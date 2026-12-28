@@ -32,6 +32,13 @@ fun runImmutableAuditSegmentContractTests() {
             check(Files.getPosixFilePermissions(directory.resolve(".segments.lock")) == ownerOnly)
         }
 
+        // Configured capacity is a hard fail-closed bound; no prior segment is rewritten.
+        val boundedDirectory = root.resolve("bounded")
+        Files.createDirectory(boundedDirectory)
+        val boundedStore = ImmutableAuditSegmentStore(boundedDirectory, maxTotalBytes = 1L)
+        check(runCatching { boundedStore.append("capacity-event", first) }.isFailure)
+        check(boundedStore.readAll().isEmpty())
+
         // A fully forced temporary segment is recoverable after interruption
         // before publication. Recovery publishes it and syncs the directory.
         val forcedDirectory = root.resolve("forced")
