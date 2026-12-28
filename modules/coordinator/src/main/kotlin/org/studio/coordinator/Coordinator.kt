@@ -74,9 +74,11 @@ class OperationDefinition(
     allowedScopes: Set<String>,
     val approvalRequired: Boolean,
     val timeout: Duration,
-    val maxOutputBytes: Int
+    val maxOutputBytes: Int,
+    requiredCapabilities: Set<String> = setOf("coordinator.request-boundary")
 ) {
     val allowedScopes: Set<String> = Collections.unmodifiableSet(LinkedHashSet(allowedScopes))
+    val requiredCapabilities: Set<String> = Collections.unmodifiableSet(LinkedHashSet(requiredCapabilities))
 
     init {
         requireToken(id, "operation id")
@@ -85,6 +87,8 @@ class OperationDefinition(
         requireToken(resourceType, "resource type")
         require(this.allowedScopes.isNotEmpty() && this.allowedScopes.size <= 32)
         this.allowedScopes.forEach { require(it.isNotBlank() && it.length <= 256) }
+        require(this.requiredCapabilities.isNotEmpty() && this.requiredCapabilities.size <= 64)
+        this.requiredCapabilities.forEach { require(it.matches(Regex("[a-z0-9][a-z0-9._:-]{0,95}"))) }
         require(!timeout.isNegative && !timeout.isZero && timeout <= Duration.ofMinutes(5))
         require(maxOutputBytes in 1..MAX_INPUT_BYTES)
     }
@@ -182,7 +186,7 @@ fun interface AuditSink {
 enum class ResultCode {
     COMPLETED, CANCELLED, DENIED_INVALID_REQUEST, DENIED_UNKNOWN_OPERATION, DENIED_UNKNOWN_ADAPTER,
     DENIED_ACTION, DENIED_SCOPE, DENIED_RESOURCE_TYPE, DENIED_AUTHORIZATION, DENIED_APPROVAL,
-    DENIED_AUDIT_UNAVAILABLE, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
+    DENIED_AUDIT_UNAVAILABLE, DENIED_CAPABILITY, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
     COMPLETED_AUDIT_INCOMPLETE
 }
 
@@ -198,6 +202,7 @@ class Coordinator(
     private val authorization: AuthorizationGate,
     private val approvalVerifier: ApprovalVerifier,
     private val audit: AuditSink,
+    private val capabilityGate: ExecutionCapabilityGate,
     private val clock: Clock = Clock.systemUTC()
 ) {
     private val operationById = operations.associateBy { it.id }
@@ -251,6 +256,17 @@ class Coordinator(
         val adapter = adapterById[operation.adapterId]
             ?: return deny(ResultCode.DENIED_UNKNOWN_ADAPTER, "DENIED_UNKNOWN_ADAPTER",
                 "Adapter is not registered")
+
+        val capabilityDecision = try {
+            capabilityGate.evaluate(operation.id, operation.requiredCapabilities, now)
+        } catch (_: Exception) {
+            return deny(ResultCode.DENIED_CAPABILITY, "DENIED_CAPABILITY",
+                "Receiving-platform capability verification failed")
+        }
+        if (!capabilityDecision.allowed) {
+            return deny(ResultCode.DENIED_CAPABILITY, "DENIED_CAPABILITY",
+                "Receiving platform has not verified every required capability")
+        }
 
         val decision = try {
             authorization.evaluate(request, now)
