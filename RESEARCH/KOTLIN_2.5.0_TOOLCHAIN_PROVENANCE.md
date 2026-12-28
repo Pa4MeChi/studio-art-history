@@ -39,12 +39,16 @@ No Kotlin compiler source code has been copied into this repository. Selecting t
 
 ## Verification record
 
-Pending:
-1. Download the exact official release asset.
-2. Verify SHA-256 against the pinned vendor digest.
-3. Inspect archive contents and bundled notices.
-4. Run `kotlinc -version` and a minimal JVM 17 compile on JDK 17.
-5. Record CI run, compiler output, actual downloaded archive digest and reviewed commit.
+Verified in CI at reviewed commit `7f100e2b5a21eeffbbf2d51e7039f50eba5183ba` (run `52321786467`):
+1. The workflow downloaded the exact official release asset.
+2. SHA-256 verification against the pinned vendor digest passed (`kotlin-compiler-2.5.0.zip: OK`).
+3. The compiler version was invoked and the JVM 17 Stage 5 suite passed.
+
+Still open:
+- Inspect the exact archive contents and bundled notices.
+- Independently acquire and verify the archive outside the same CI workflow.
+- Establish source-to-binary correspondence or a reproducible-build result.
+- Re-run the complete CI suite against the current PR head after the trust-manifest and LAD changes.
 
 ## Sources
 
