@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLParameters
 import javax.net.ssl.SSLSocket
@@ -30,6 +32,7 @@ class PinnedHttpsTransport private constructor(
     private val addressAllowed: (InetAddress) -> Boolean,
     private val connectPortOverrideForTests: Int?
 ) : EgressTransport {
+    private val inFlight = Semaphore(8)
 
     constructor(clock: Clock = Clock.systemUTC()) : this(
         SSLSocketFactory.getDefault() as SSLSocketFactory,
@@ -52,6 +55,20 @@ class PinnedHttpsTransport private constructor(
     )
 
     override fun get(
+        route: FixedHttpsRoute,
+        query: Map<String, String>,
+        deadline: Instant,
+        cancelled: () -> Boolean
+    ): ByteArray {
+        acquirePermit(deadline, cancelled)
+        try {
+            return executePinned(route, query, deadline, cancelled)
+        } finally {
+            inFlight.release()
+        }
+    }
+
+    private fun executePinned(
         route: FixedHttpsRoute,
         query: Map<String, String>,
         deadline: Instant,
@@ -205,6 +222,14 @@ class PinnedHttpsTransport private constructor(
                 bytes.write(next)
                 if (bytes.size() > maxLineBytes) throw IOException("HTTP header line exceeds limit")
             }
+        }
+    }
+
+    private fun acquirePermit(deadline: Instant, cancelled: () -> Boolean) {
+        while (true) {
+            checkActive(deadline, cancelled)
+            val remaining = Duration.between(clock.instant(), deadline).toMillis().coerceAtLeast(1)
+            if (inFlight.tryAcquire(minOf(250L, remaining), TimeUnit.MILLISECONDS)) return
         }
     }
 
