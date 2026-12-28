@@ -129,10 +129,10 @@ fun interface ApprovalVerifier {
     fun verify(reference: String, request: OperationRequest, policyReference: String, now: Instant): Boolean
 }
 
-data class AdapterContext(val deadline: Instant, private val cancelled: AtomicBoolean) {
+data class AdapterContext(val deadline: Instant, private val cancelled: AtomicBoolean, private val clock: Clock) {
     fun isCancelled(): Boolean = cancelled.get()
     fun cancel() = cancelled.set(true)
-    fun isExpired(now: Instant): Boolean = !now.isBefore(deadline)
+    fun isExpired(): Boolean = !clock.instant().isBefore(deadline)
 }
 
 interface OperationAdapter {
@@ -225,9 +225,9 @@ class Coordinator(
         }
 
         val deadline = minOf(request.expiresAt, now.plus(operation.timeout))
-        val context = AdapterContext(deadline, AtomicBoolean(false))
+        val context = AdapterContext(deadline, AtomicBoolean(false), clock)
         val output = try {
-            if (context.isExpired(clock.instant())) {
+            if (context.isExpired()) {
                 return result(ResultCode.DEADLINE_EXCEEDED, request, "Deadline elapsed before adapter dispatch")
             }
             adapter.execute(operation, request, context)
