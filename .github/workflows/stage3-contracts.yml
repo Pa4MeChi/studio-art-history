@@ -1,0 +1,25 @@
+name: Stage 3 JVM contracts
+
+on:
+  push:
+    branches:
+      - construction/stage-3-common-types-chronicle-v0.1
+  pull_request:
+    branches:
+      - construction/art-history-foundation-v0.1
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify Java compiler
+        run: |
+          java -version
+          javac -version
+      - name: Compile modules independently and run contract tests
+        run: sh scripts/test-stage3.sh
