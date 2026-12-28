@@ -276,6 +276,9 @@ class ImmutableAuditSegmentStore(
             require(entries.none { it.id == pending.id }) { "Pending segment reuses an existing identifier" }
             val final = root.resolve(finalName(pending.sequence, pending.hash))
             require(!Files.exists(final, LinkOption.NOFOLLOW_LINKS)) { "Pending segment collides with a published segment" }
+            // Re-force before promotion: after an unclean shutdown, readable
+            // cached bytes are not evidence that the temp file reached storage.
+            FileChannel.open(temp, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS).use { it.force(true) }
             Files.move(temp, final, StandardCopyOption.ATOMIC_MOVE)
             directorySync.sync(root)
             entries.add(Entry(pending.sequence, pending.id, pending.payload, pending.hash))
