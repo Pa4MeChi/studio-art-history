@@ -1,0 +1,176 @@
+# Stage 5 — local coordinator and controlled adapter design v0.1
+
+**Status:** Design baseline opened for implementation review. No production executor, OS sandbox, network client, credentials, or deployment is enabled by this document.  
+**Repository:** `Pa4MeChi/studio-art-history`  
+**Parent baseline:** `construction/art-history-foundation-v0.1`  
+**Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
+
+## 1. Purpose
+
+Stage 5 connects the Stage 3 record contracts and Stage 4 authorization/content-protection contracts to a small local coordinator and a replaceable, tightly controlled external adapter.
+
+The coordinator is responsible for validating and routing a structured request. It is not an unrestricted agent, shell, policy author, credential broker, or source of authority. An adapter is an instrument: it receives only the operation and bounded inputs explicitly granted to it, and cannot expand its own permissions.
+
+## 2. Language and compatibility direction
+
+New Stage 5 and Stage 6 implementation code is intended to be written in **Kotlin/JVM**, targeting JVM bytecode 17 for the initial portable contract baseline.
+
+The existing Stage 3 and Stage 4 modules are Java 17 and remain unchanged in this stage. Kotlin/JVM can consume their public JVM contracts. Rewriting those modules is not implied; any migration would require a separate compatibility, API, test and provenance review.
+
+The exact Kotlin compiler/toolchain version, distribution source, checksum and build invocation must be pinned and recorded before executable Kotlin code is merged. No unpinned compiler download or floating build plugin is acceptable. GitHub Actions may run JVM-only contract tests; it must not be used to claim Android compatibility.
+
+## 3. Trust boundaries
+
+### 3.1 Structured request
+
+A request must be typed and bounded. It must identify:
+- a unique request ID;
+- an authenticated principal reference;
+- a named operation from a finite registry;
+- a resource identifier and explicitly granted resource scope;
+- bounded, typed arguments;
+- issue time and expiry;
+- the policy version/fingerprint used for evaluation;
+- an approval reference when the operation requires human approval.
+
+Requests must reject unknown fields, unsupported operation names, excessive nesting, oversized strings/collections/payloads, invalid timestamps and expired requests. Free-form text is data, never executable syntax.
+
+### 3.2 Authorization and approval
+
+Authorization and human approval are separate checks:
+1. Validate the request and its provenance.
+2. Verify the principal and trusted policy.
+3. Evaluate the exact-match Stage 4 authorization rules.
+4. Determine whether the operation requires explicit approval.
+5. Verify that approval is bound to this exact request, principal, operation, resource, policy version and expiry.
+6. Atomically claim the request ID to prevent replay.
+7. Revalidate immediately before the resource boundary performs the operation.
+
+An approval is not a general-purpose bearer capability. It cannot be transferred to a different request or reused after expiry. Missing, stale, mismatched or unverifiable approval denies execution.
+
+### 3.3 Coordinator
+
+The coordinator:
+- validates and canonicalizes requests;
+- invokes the authorization and approval ports;
+- selects only a pre-registered adapter;
+- applies bounded deadlines, cancellation and output limits;
+- emits redacted audit events;
+- returns typed results and failures.
+
+It must not accept arbitrary executable paths, shell fragments, environment variables, filesystem roots, URLs or adapter class names from a request. It must not convert untrusted adapter output into a second operation without a new request and fresh authorization.
+
+### 3.4 Adapter
+
+An adapter:
+- has a fixed identity and declared operation set;
+- receives the minimum structured input needed for its operation;
+- has no authority to alter policy, approve requests, issue credentials or select another adapter;
+- must declare its filesystem and network requirements;
+- returns bounded, typed output;
+- treats all remote content as untrusted input.
+
+Unknown adapters and undeclared capabilities are denied.
+
+## 4. Process and filesystem boundary
+
+If a later adapter must launch a local process:
+- use a fixed executable allow-list and argument-vector invocation; never construct a shell command string;
+- use a fixed, minimal environment allow-list;
+- set an explicit working directory and explicit filesystem roots;
+- reject path traversal and validate canonical resource identity;
+- defend against symlink substitution and time-of-check/time-of-use races at the actual open/use boundary;
+- impose wall-clock, CPU/process, memory where supported, stdout/stderr and file-size limits;
+- support cancellation and terminate child processes on cancellation or deadline;
+- fail closed when the declared OS isolation mechanism is unavailable or cannot be verified.
+
+Path normalization alone is not a symlink/TOCTOU defence. A JVM permission check alone is not an OS sandbox. Platform enforcement must be declared per operating system and evidenced by tests on that platform before any security claim is made.
+
+No general-purpose shell adapter is in scope.
+
+## 5. Controlled external adapter
+
+The first external adapter must be disabled by default and have no credentials or unrestricted network access.
+
+Before enabling any remote operation, its contract must specify:
+- exact HTTPS host and port allow-list;
+- exact methods and path templates;
+- DNS resolution and rebinding protections;
+- redirect policy (default: reject redirects);
+- TLS certificate validation;
+- request and response byte limits;
+- connection and total timeouts;
+- cancellation semantics;
+- retry policy that cannot duplicate non-idempotent operations;
+- credential source and minimum scope, if credentials are ever approved;
+- redaction rules for headers, payloads and errors.
+
+No request may choose its own host, proxy, redirect destination, credential, or arbitrary URL. A remote response is untrusted data and cannot authorize another operation. If any required network control cannot be enforced, the adapter remains disabled.
+
+## 6. Audit and observability
+
+Audit events should record request ID, operation ID, adapter ID, policy reference, decision, timestamps, bounded result classification and failure category.
+
+Do not record secrets, authorization headers, raw credentials, private payloads, full user content or unrestricted process output. Redaction must occur before persistence. Audit write failure for a security-significant operation must follow an explicit fail-closed policy; it must not be silently ignored.
+
+The Stage 3 `chronicle` interface is not yet a durable audit store. No durability claim may be made until a production backend and its crash/recovery behaviour are implemented and tested.
+
+## 7. Required failure behaviour
+
+The default outcome is denial. The coordinator must deny on:
+- malformed, unknown or oversized request;
+- unknown adapter or operation;
+- missing, invalid, expired or mismatched approval;
+- unverifiable principal or policy;
+- replayed request;
+- authorization or replay-store failure;
+- unsupported platform enforcement;
+- undeclared filesystem or network access;
+- timeout, cancellation or output-limit violation;
+- audit failure where the operation requires durable audit.
+
+No failure may trigger plaintext fallback, policy bypass, unrestricted retry, automatic adapter substitution or implicit approval.
+
+## 8. Stage 5 contract-test plan
+
+Tests must cover at least:
+- strict request parsing, canonicalization and size/depth limits;
+- unknown operation and adapter rejection;
+- exact resource/scope substitution;
+- default-deny and explicit-deny precedence;
+- approval binding, expiry, mismatch and replay;
+- policy/principal/replay verifier exceptions;
+- adapter capability declaration and allow-list enforcement;
+- cancellation and deadline propagation;
+- bounded output and redaction;
+- process argv separation from shell interpretation;
+- fixed environment and working-directory rules;
+- path traversal, symlink substitution and TOCTOU handling at the platform adapter;
+- network host/method/path allow-list, redirects, DNS changes and response limits;
+- fail-closed behaviour when enforcement or audit is unavailable.
+
+Pure JVM tests can validate contracts and coordinator logic. They cannot establish kernel sandboxing, filesystem race resistance, firewall enforcement or platform-specific network isolation. Those claims require platform-specific test evidence.
+
+## 9. Explicit non-goals
+
+This stage does not:
+- build a general autonomous agent;
+- enable arbitrary shell or arbitrary URL access;
+- store or distribute credentials;
+- select a production database or durable audit backend;
+- claim cross-platform sandbox equivalence;
+- add a hosted service, account system, analytics or telemetry;
+- download or embed model weights;
+- make any private-repository integration statement.
+
+## 10. Acceptance gate
+
+Stage 5 is complete only when:
+1. the Kotlin toolchain is pinned and its provenance recorded;
+2. the coordinator and adapter contracts are implemented independently;
+3. the controlled adapter is deny-by-default;
+4. contract tests pass on the reviewed commit;
+5. the implementation is reviewed against every Stage 1 execution-boundary principle;
+6. unsupported platform controls and residual risks are plainly documented.
+
+A passing JVM test suite is evidence for the tested JVM contracts only, not proof of production security.
