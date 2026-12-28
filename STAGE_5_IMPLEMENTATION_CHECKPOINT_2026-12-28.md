@@ -62,3 +62,31 @@ The external adapter must remain unavailable until its transport and egress cont
 ## Repository boundary
 
 PR #7 remains a draft against `construction/art-history-foundation-v0.1`. No merge to the default branch is part of this checkpoint. No Android compatibility test was run.
+
+## Follow-on verification — Ed25519 approval binding
+
+A second implementation slice added `SignedApprovalVerifier` and `ApprovalStatementCodec`:
+- Ed25519 signatures are verified against an explicitly supplied trusted public-key map.
+- The signed canonical statement binds request ID, principal and principal kind, operation, action, resource and type, scope, request validity interval, policy reference, the complete bounded argument map and SHA-256 digest of the request payload.
+- The signature covers a domain-separated encoding that includes the key ID, preventing key-ID substitution.
+- Payload decoding is bounded, length-prefixed, rejects trailing bytes and checks canonical re-encoding.
+- Tests cover valid approval, wrong policy, argument substitution, payload substitution, expiry, signature tampering, unknown key, malformed reference and defensive copying.
+
+**CI run:** 52226741495 — success  
+**Job:** `stage5-kotlin-contracts`  
+**Compiler:** Kotlin/JVM 2.5.0 on Temurin JDK 17.0.21.1  
+**Archive check:** `kotlin-compiler-2.5.0.zip: OK`
+
+Observed output:
+- common-types contract tests: PASS
+- chronicle contract tests: PASS
+- folio contract tests: PASS
+- arbiter contract tests: PASS
+- signed approval verifier contract tests: PASS
+- coordinator contract tests: PASS
+
+The same PR run also passed the uniquely named Stage 3 and Stage 4 regression jobs: `stage3-contracts` and `stage4-security-contracts`.
+
+### Approval verifier limitations
+
+The verifier is a real Ed25519 signature-checking implementation, but it is not yet a complete approval system. The trusted key map is supplied by its caller. Production trust-root provisioning, secure storage, key rotation and revocation, signer authentication, user-consent capture, and an approval issuance workflow remain unimplemented. Do not treat a reference string as approval unless it verifies against the production trust root.
