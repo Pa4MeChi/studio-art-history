@@ -167,18 +167,27 @@ This stage does not:
 - download or embed model weights;
 - make any private-repository integration statement.
 
-## 10. Acceptance gate
+## 10. Platform capability negotiation and LAD
+
+The coordinator now requires an ExecutionCapabilityGate before authorization and adapter dispatch. The current implementation is the Liaison & Assurance Desk (LAD). Each operation declares required capability identifiers; LAD evaluates them against evidence scoped to the exact receiving platform, runtime and (where applicable) Android API-level interval.
+
+Only fresh evidence marked DEVICE_OR_PLATFORM_TEST may be represented as VERIFIED. Official documentation and implementation declarations may inform research, but they cannot by themselves establish that a receiving platform enforces a restriction. Missing, stale, unavailable, rejected, future-dated or mismatched evidence denies dispatch. Test fixtures are explicitly test-only; no API 28 or API 29 device capability is presently certified.
+
+LAD is a capability assurance and negotiation authority, not a JDK, compiler, desugaring engine, Android runtime or OS sandbox. It decides whether a receiving environment has adequate evidence for the requested operation. Platform adapters and compatibility mechanisms must still provide the capability being assessed.
+
+## 11. Acceptance gate
 
 Stage 5 is complete only when:
 1. the Kotlin toolchain is pinned and its provenance recorded;
 2. the coordinator and adapter contracts are independently implemented and reviewed;
-3. approval signatures are bound to the exact request and the trusted key registry, trust-root provisioning, revocation and signer identity lifecycle are specified and verified;
-4. replay protection and redacted audit persistence have an accepted durability, recovery, retention and rotation boundary;
-5. the external adapter is deny-by-default, uses reviewed fixed routes and cannot escape its enforced network boundary;
-6. cancellation/deadline behaviour is bounded, including blocked I/O and resource exhaustion;
-7. contract and integration tests pass on the reviewed commit;
-8. the implementation is reviewed against every applicable Stage 1 execution-boundary principle;
-9. unsupported platform controls and residual risks are plainly documented.
+3. approval signatures are bound to the exact request; root-signed trust manifests, signer records, canonical encoding, registry acceptance and rollback-state contracts are implemented and tested; production trust-root provisioning/custody, root recovery/rotation, signer identity lifecycle and a qualified rollback-resistant state store are verified;
+4. LAD is mandatory before coordinator dispatch and its platform capability evidence is current, scoped and independently qualified for every claimed target platform;
+5. replay protection and redacted audit persistence have an accepted durability, recovery, retention and rotation boundary;
+6. the external adapter is deny-by-default, uses reviewed fixed routes and cannot escape its enforced network boundary;
+7. cancellation/deadline behaviour is bounded, including blocked I/O and resource exhaustion;
+8. contract and integration tests pass on the reviewed commit;
+9. the implementation is reviewed against every applicable Stage 1 execution-boundary principle;
+10. unsupported platform controls and residual risks are plainly documented.
 
 A local process adapter is not required unless a Stage 5 operation genuinely needs to launch a process. If introduced later, argv separation, fixed environment, explicit filesystem roots, symlink/TOCTOU defence and OS sandboxing become mandatory acceptance requirements.
 
