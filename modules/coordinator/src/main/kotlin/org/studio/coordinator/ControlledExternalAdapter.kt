@@ -54,7 +54,7 @@ class ControlledExternalAdapter(
         context: AdapterContext
     ): AdapterResult {
         check(!context.isCancelled()) { "Cancelled" }
-        check(!context.isExpired(Instant.now())) { "Deadline elapsed" }
+        check(!context.isExpired()) { "Deadline elapsed" }
         val route = routesByOperation[operation.id] ?: error("No fixed route for operation")
         require(request.arguments.keys.all { it in route.allowedQueryKeys }) { "Unapproved query parameter" }
         val response = transport.get(route, request.arguments, context.deadline) { context.isCancelled() }
