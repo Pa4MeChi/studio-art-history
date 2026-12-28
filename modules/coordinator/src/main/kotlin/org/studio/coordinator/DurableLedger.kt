@@ -286,10 +286,13 @@ class FileAuditSink(path: Path) : AuditSink {
         requireToken(event.adapterId)
         require(event.policyReference.length in 1..160 &&
             event.policyReference.matches(Regex("[A-Za-z0-9._:-]+")))
-        require(event.phase in setOf("STARTED", "FINISHED"))
+        require(event.phase in setOf("STARTED", "FINISHED", "DENIED"))
         require(event.outcome in setOf(
             "AUTHORIZED", "COMPLETED", "CANCELLED", "ADAPTER_FAILED",
-            "DEADLINE_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED"
+            "DEADLINE_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED",
+            "DENIED_INVALID_REQUEST", "DENIED_UNKNOWN_OPERATION", "DENIED_UNKNOWN_ADAPTER",
+            "DENIED_ACTION", "DENIED_SCOPE", "DENIED_RESOURCE_TYPE",
+            "DENIED_AUTHORIZATION", "DENIED_APPROVAL"
         ))
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
