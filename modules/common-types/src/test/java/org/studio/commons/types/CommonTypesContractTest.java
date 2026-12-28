@@ -17,6 +17,7 @@ public final class CommonTypesContractTest {
         ContentDigest digest = ContentDigest.sha256(content);
         check(digest.matches(content), "digest matches exact bytes");
         check(!digest.matches("other".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "digest rejects different bytes");
+        check(ContentDigest.calculate("sha-256", content).equals(digest), "digest algorithm names normalize case");
         expectInvalid(() -> new ContentDigest("MD5", "00"));
 
         Instant created = Instant.parse("2026-12-28T00:00:00Z");
