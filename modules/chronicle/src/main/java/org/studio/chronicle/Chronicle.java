@@ -92,10 +92,6 @@ public final class Chronicle {
             Objects.requireNonNull(failureIndex); Objects.requireNonNull(failureReason);
             if (committed && (failureIndex.isPresent() || failureReason.isPresent()))
                 throw new IllegalArgumentException("Committed result cannot contain failure details");
-            if (failureIndex.isPresent() && failureIndex.orElseThrow() < 0)
-                throw new IllegalArgumentException("Failure index cannot be negative");
-            if (failureReason.isPresent() && (failureReason.orElseThrow().isBlank() || failureReason.orElseThrow().length() > 256))
-                throw new IllegalArgumentException("Failure reason must contain 1 to 256 characters");
             if (!committed && (failureIndex.isEmpty() || failureReason.isEmpty() || !results.isEmpty()))
                 throw new IllegalArgumentException("Rejected result must identify failure and contain no committed results");
         }
