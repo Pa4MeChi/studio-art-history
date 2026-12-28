@@ -1,6 +1,6 @@
 # Stage 4 — folio and arbiter implementation record v0.1
 
-**Status:** implementation candidate submitted for review; not a production security certification.  
+**Status:** Stage 4 contract implementation merged into the construction branch on 2026-12-28; production integration remains deferred. This is not a production security certification.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Baseline:** Stage 3 construction branch commit `9494157c5a3cddbc6ed312e0dd7e07967a1ca185`.
 
@@ -100,15 +100,15 @@ The Stage 4 workflow compiles each module independently against `common-types` u
 ### Recorded CI evidence
 
 Final Stage 4 PR verification:
-- GitHub Actions workflow run: [52217521426](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217521426)
-- The job checked out PR #6's merge test tree `958c8ef54d7f5f8a9206b80e69eb6d216c9836d1`, containing the final Stage 4 branch head `2c44b293492b61a39fdc0d993b262cbaa60942e5`.
+- GitHub Actions workflow run: [52217639105](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217639105)
+- The job checked out PR #6's final merge test tree `351e68d6ddc805d9792972e905a513ac87cc4ade`, containing the final documentation and code branch head `07cbcb21a4e6f57b410af154dc4ea1e18ec046f7`.
 - Compiler: `javac 17.0.21.1`.
 - Exact output: `common-types contract tests: PASS`, `chronicle contract tests: PASS`, `folio contract tests: PASS`, `arbiter contract tests: PASS`.
 - This final test tree includes the request replay guard, duplicate-request rejection and replay-store-failure denial tests.
 
 Earlier run [52217258662](https://github.com/Pa4MeChi/studio-art-history/actions/runs/52217258662) passed the earlier Stage 4 slice before the replay-guard extension. An initial run exposed an invalid exact-scope regex in Arbiter; it failed the test suite. The regex was corrected and subsequent PR runs passed. The failed run is retained as evidence of the defect and its correction, not hidden.
 
-The passing run verifies the code/test tree represented by the final PR merge test commit. It does not verify future changes made after that run.
+The passing run verifies the code/test tree represented by the final PR merge test commit. The Stage 4 squash merge is `906ac6bb6ed45e3f6291db2ce81d3b8ac5739241` on `construction/art-history-foundation-v0.1`. It does not verify future changes made after that run.
 It does not test:
 - Android Keystore, StrongBox or hardware-backed key properties;
 - a real key store, key recovery or backup/restore;
@@ -136,4 +136,4 @@ No control can promise protection against a compromised owner account or a GitHu
 
 ## 7. Stage 4 completion statement
 
-The portable contract and JVM test layer for folio and arbiter is implemented in this branch. Production key custody, durable protected storage, signed policy loading, principal authentication, resource-bound enforcement and anti-rollback state remain deliberately unimplemented because their platform and threat requirements are not yet established. Stage 4 should be considered **contract implementation complete, production integration deferred** after CI passes and the review record is accepted.
+The portable contract and JVM test layer for folio and arbiter is implemented in this branch. Production key custody, durable protected storage, signed policy loading, principal authentication, resource-bound enforcement and anti-rollback state remain deliberately unimplemented because their platform and threat requirements are not yet established. Stage 4 is **contract implementation complete, production integration deferred**. The implementation and design record were merged by PR #6 into `construction/art-history-foundation-v0.1`; no change was made to the default branch.
