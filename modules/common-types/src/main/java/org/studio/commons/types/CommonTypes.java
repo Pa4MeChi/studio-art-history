@@ -54,9 +54,11 @@ public final class CommonTypes {
         public static ContentDigest sha256(byte[] bytes) { return calculate("SHA-256", bytes); }
         public static ContentDigest sha512(byte[] bytes) { return calculate("SHA-512", bytes); }
         public static ContentDigest calculate(String algorithm, byte[] bytes) {
+            Objects.requireNonNull(algorithm, "algorithm");
             Objects.requireNonNull(bytes, "bytes");
+            String normalized = algorithm.toUpperCase(Locale.ROOT);
             try {
-                return new ContentDigest(algorithm, HexFormat.of().formatHex(MessageDigest.getInstance(algorithm).digest(bytes)));
+                return new ContentDigest(normalized, HexFormat.of().formatHex(MessageDigest.getInstance(normalized).digest(bytes)));
             } catch (NoSuchAlgorithmException exception) {
                 throw new IllegalStateException("JDK digest algorithm unavailable", exception);
             }
