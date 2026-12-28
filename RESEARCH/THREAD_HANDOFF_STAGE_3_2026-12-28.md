@@ -74,7 +74,7 @@ The documentation-only clarification commit followed that test run. It does not 
 
 ## Stage 4 preparation boundary
 
-Stage 4 is planned to introduce `folio` and `arbiter`, with explicit encryption and permission boundaries. Preparation must begin with requirements, threat model, authority boundaries, data classification, key lifecycle, error/recovery semantics, dependency/licence/provenance review and testable contracts. Do not select or add an encryption dependency merely because it was investigated earlier. Do not begin Stage 4 implementation until Stage 3 review is complete and its boundary is recorded.
+Stage 4 is planned to introduce `folio` and `arbiter`, with explicit encryption and permission boundaries. A preparation-only design note is now on the separate branch `research/stage-4-folio-arbiter-prep-v0.1`; it is not part of this Stage 3 PR. The note defines requirements and questions only. No Stage 4 implementation has begun. Do not select or add an encryption dependency merely because it was investigated earlier. Do not begin Stage 4 implementation until Stage 3 review is complete and its boundary is recorded.
 
 ---
 This handoff records the evidence and limits known at preparation time. It is not a security certification or a claim that the modules are production-ready.
