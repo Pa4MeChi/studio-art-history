@@ -1,6 +1,6 @@
 # Stage 5 — local coordinator and controlled adapter design v0.1
 
-**Status:** Initial Kotlin/JVM coordinator and fixed-route adapter contract slice implemented on the Stage 5 branch; JVM verification is pending. No production executor, OS sandbox, network client, credentials, or deployment is enabled.  
+**Status:** Initial Kotlin/JVM coordinator and fixed-route adapter contract slice implemented and verified on 2026-12-28 (CI run 52224804312, commit `ddef2bbf2dcc432d2450264478519c6185901a61`). Stage 5 remains in progress; production execution, OS sandbox and network transport are not enabled. See `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Parent baseline:** `construction/art-history-foundation-v0.1`  
 **Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
