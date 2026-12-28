@@ -31,7 +31,15 @@ private const val LEDGER_MAX_RECORD_BYTES = 64 * 1024
 private const val LEDGER_MAX_FILE_BYTES = 16L * 1024L * 1024L
 private const val LEDGER_DOMAIN = "studio.append-only-ledger.v1"
 
-private class DurableRecordFile(private val path: Path) {
+/** Non-POSIX deployments must supply an ACL verifier; absence means fail closed. */
+fun interface LedgerPermissionVerifier {
+    fun verifyOwnerOnly(path: Path): Boolean
+}
+
+private class DurableRecordFile(
+    private val path: Path,
+    private val nonPosixPermissionVerifier: LedgerPermissionVerifier?
+) {
     private val dataPath = path.toAbsolutePath().normalize()
     private val lockPath = dataPath.resolveSibling(dataPath.fileName.toString() + ".lock")
     private val localLock = locks.computeIfAbsent(dataPath) { ReentrantLock() }
@@ -66,9 +74,10 @@ private class DurableRecordFile(private val path: Path) {
     private fun openPrivateFile(file: Path): FileChannel {
         val parent = file.parent ?: error("Ledger file must have a parent directory")
         val ownerOnly = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
+        val posixSupported = Files.getFileStore(parent).supportsFileAttributeView("posix")
         if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
             try {
-                if (Files.getFileStore(parent).supportsFileAttributeView("posix")) {
+                if (posixSupported) {
                     Files.createFile(file, PosixFilePermissions.asFileAttribute(ownerOnly))
                 } else {
                     Files.createFile(file)
@@ -80,15 +89,15 @@ private class DurableRecordFile(private val path: Path) {
         require(Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
             "Ledger files must be regular files, not symbolic links or special files"
         }
-        try {
-            if (Files.getFileStore(file).supportsFileAttributeView("posix")) {
-                Files.setPosixFilePermissions(file, ownerOnly)
-                require(Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS) == ownerOnly) {
-                    "Ledger file permissions are not owner-only"
-                }
+        if (posixSupported && Files.getFileStore(file).supportsFileAttributeView("posix")) {
+            Files.setPosixFilePermissions(file, ownerOnly)
+            require(Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS) == ownerOnly) {
+                "Ledger file permissions are not owner-only"
             }
-        } catch (e: UnsupportedOperationException) {
-            // Non-POSIX deployments must provision and independently verify restrictive ACLs.
+        } else {
+            require(nonPosixPermissionVerifier?.verifyOwnerOnly(file) == true) {
+                "No verified non-POSIX ledger ACL policy; refusing to open the ledger"
+            }
         }
         return FileChannel.open(
             file, StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS
@@ -218,9 +227,10 @@ private class DurableRecordFile(private val path: Path) {
  */
 class FileReplayGuard(
     path: Path,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    permissionVerifier: LedgerPermissionVerifier? = null
 ) : Arbiter.RequestReplayGuard {
-    private val ledger = DurableRecordFile(path)
+    private val ledger = DurableRecordFile(path, permissionVerifier)
 
     override fun claimOnce(requestId: Identifier, expiresAt: Instant): Boolean =
         ledger.exclusive { tx ->
@@ -271,8 +281,11 @@ class FileReplayGuard(
  * fixed outcome vocabulary; it never stores request payloads, arguments,
  * credentials, headers or remote response content.
  */
-class FileAuditSink(path: Path) : AuditSink {
-    private val ledger = DurableRecordFile(path)
+class FileAuditSink(
+    path: Path,
+    permissionVerifier: LedgerPermissionVerifier? = null
+) : AuditSink {
+    private val ledger = DurableRecordFile(path, permissionVerifier)
 
     override fun append(event: AuditEvent): Boolean = try {
         requireToken(event.requestId)
