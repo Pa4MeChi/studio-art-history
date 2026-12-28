@@ -25,7 +25,7 @@ class FixedHttpsRoute(
         require(endpoint.scheme == "https")
         val host = endpoint.host
         require(host != null && host.length <= 253 && host.matches(Regex("[A-Za-z0-9.-]+")))
-        require(host != null && !host.matches(Regex("[0-9.]+")))
+        require(!host.matches(Regex("[0-9.]+")))
         require(endpoint.userInfo == null)
         require(endpoint.port == -1 || endpoint.port == 443)
         require(endpoint.rawQuery == null && endpoint.rawFragment == null)
