@@ -16,7 +16,11 @@ public final class ChronicleContractTest {
         orderingAndReplay();
         batchAppendIsAtomic();
         idempotencyConflictIsRejected();
+        eventIdConflictIsRejected();
+        duplicateWithinBatchIsIdempotent();
+        batchSupportsIndependentStreams();
         checkpointRecoveryIsVerified();
+        checkpointTamperingIsRejected();
         payloadIsDefensivelyCopied();
         System.out.println("chronicle contract tests: PASS");
     }
@@ -50,6 +54,38 @@ public final class ChronicleContractTest {
         check(!journal.appendAtomically(List.of(conflict)).committed(), "reused idempotency key with changed content rejected");
     }
 
+    private static void eventIdConflictIsRejected() {
+        InMemoryJournal journal = new InMemoryJournal();
+        check(journal.appendAtomically(List.of(event("event-1", "idem-1", 1, "session.opened", bytes("one")))).committed(),
+                "initial event ID committed");
+        EventEnvelope conflict = event("event-1", "idem-2", 2, "session.updated", bytes("different"));
+        check(!journal.appendAtomically(List.of(conflict)).committed(), "reused event ID with different content rejected");
+    }
+
+    private static void duplicateWithinBatchIsIdempotent() {
+        InMemoryJournal journal = new InMemoryJournal();
+        EventEnvelope first = event("event-1", "idem-1", 1, "session.opened", bytes("one"));
+        BatchAppendResult result = journal.appendAtomically(List.of(first, first));
+        check(result.committed(), "batch containing exact duplicate is accepted");
+        check(result.results().size() == 2, "one result returned per submitted event");
+        check(result.results().get(0).status() == AppendStatus.APPENDED, "first event appended");
+        check(result.results().get(1).status() == AppendStatus.DUPLICATE, "second event is duplicate");
+        check(journal.readFrom(STREAM, 1).size() == 1, "duplicate does not create a second journal entry");
+    }
+
+    private static void batchSupportsIndependentStreams() {
+        InMemoryJournal journal = new InMemoryJournal();
+        Identifier otherStream = new Identifier("stream", "session-2");
+        EventEnvelope first = event("event-1", "idem-1", 1, "session.opened", bytes("one"));
+        EventEnvelope second = new EventEnvelope(new Identifier("event", "event-2"), otherStream,
+                new Identifier("idempotency", "idem-2"), 1, "session.opened",
+                new SchemaVersion(1, 0, 0), TIME, TIME, bytes("two"));
+        BatchAppendResult result = journal.appendAtomically(List.of(first, second));
+        check(result.committed() && result.results().size() == 2, "cross-stream batch commits atomically");
+        check(journal.readFrom(STREAM, 1).size() == 1, "first stream receives its event");
+        check(journal.readFrom(otherStream, 1).size() == 1, "second stream receives its event");
+    }
+
     private static void checkpointRecoveryIsVerified() {
         InMemoryJournal journal = new InMemoryJournal();
         EventEnvelope first = event("event-1", "idem-1", 1, "session.opened", bytes("one"));
@@ -61,6 +97,16 @@ public final class ChronicleContractTest {
         List<EventEnvelope> tail = journal.recoverAfter(STREAM, checkpoint);
         check(tail.size() == 1 && tail.get(0).eventId().equals(third.eventId()), "only post-checkpoint event recovered");
         expectInvalid(() -> journal.recoverAfter(new Identifier("stream", "other"), checkpoint));
+    }
+
+    private static void checkpointTamperingIsRejected() {
+        InMemoryJournal journal = new InMemoryJournal();
+        EventEnvelope first = event("event-1", "idem-1", 1, "session.opened", bytes("one"));
+        check(journal.appendAtomically(List.of(first)).committed(), "event committed for tamper test");
+        Checkpoint genuine = journal.createCheckpoint(STREAM, TIME);
+        Checkpoint altered = new Checkpoint(STREAM, genuine.lastSequence(),
+                Optional.of(ContentDigest.sha256(bytes("forged"))), genuine.createdAt());
+        expectInvalid(() -> journal.recoverAfter(STREAM, altered));
     }
 
     private static void payloadIsDefensivelyCopied() {
