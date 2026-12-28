@@ -25,6 +25,7 @@ private const val SEGMENT_VERSION = 1
 private const val SEGMENT_HASH_BYTES = 32
 private const val SEGMENT_MAX_PAYLOAD = 64 * 1024
 private const val SEGMENT_MAX_FILE = 128 * 1024
+private const val SEGMENT_MIN_FILE = 88L
 private const val SEGMENT_DOMAIN = "studio.immutable-audit-segment.v1"
 
 /** A directory-sync implementation is platform-specific and must fail closed. */
@@ -262,7 +263,18 @@ class ImmutableAuditSegmentStore(
         if (tempFiles.isNotEmpty()) {
             val temp = tempFiles.single()
             verifyPrivateFile(temp)
-            val pending = decode(Files.readAllBytes(temp))
+            val pending = if (Files.size(temp) < SEGMENT_MIN_FILE) {
+                quarantineIncompleteTemp(temp)
+                null
+            } else {
+                try {
+                    decode(Files.readAllBytes(temp))
+                } catch (_: java.io.EOFException) {
+                    quarantineIncompleteTemp(temp)
+                    null
+                }
+            }
+            if (pending != null) {
             require(temp.fileName.toString() == tempName(pending.sequence)) {
                 "Pending segment filename does not match its sequence"
             }
@@ -282,8 +294,18 @@ class ImmutableAuditSegmentStore(
             Files.move(temp, final, StandardCopyOption.ATOMIC_MOVE)
             directorySync.sync(root)
             entries.add(Entry(pending.sequence, pending.id, pending.payload, pending.hash))
+            }
         }
         return entries
+    }
+
+    private fun quarantineIncompleteTemp(temp: Path) {
+        // This temp was never acknowledged as a segment. Preserve its bytes
+        // under a distinct orphan name rather than deleting history or blocking
+        // recovery forever after an interrupted/space-exhausted write.
+        val orphan = root.resolve(".orphan-${temp.fileName}-${java.util.UUID.randomUUID()}")
+        Files.move(temp, orphan, StandardCopyOption.ATOMIC_MOVE)
+        directorySync.sync(root)
     }
 
     private data class Decoded(
