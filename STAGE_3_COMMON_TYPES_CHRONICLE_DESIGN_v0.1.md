@@ -45,5 +45,5 @@ A deterministic binary encoding is used only as digest input for the current con
 ## Acceptance checks
 - JDK 17; no third-party dependencies.
 - Compile common-types independently; compile chronicle against common-types only.
-- Test identifier validation, digest behaviour and algorithm-name normalization, versioned-record invariants, immutable byte handling, ordering, exact replay, event-ID and idempotency conflicts, duplicate events within a batch, independent streams, atomic batch rejection, result validation, checkpoint consistency and recovery.
+- Test identifier validation, digest behaviour and algorithm-name normalization, versioned-record invariants, immutable byte handling, ordering, exact replay, event-ID and idempotency conflicts, duplicate events within a batch, independent streams, atomic batch rejection, checkpoint consistency and recovery.
 - No claim of persistent durability or security certification from in-memory tests.
