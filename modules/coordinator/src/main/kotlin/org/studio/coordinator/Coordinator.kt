@@ -63,7 +63,7 @@ private fun requireToken(value: String, label: String) {
     require(value.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}"))) { "Invalid $label" }
 }
 
-data class OperationDefinition(
+class OperationDefinition(
     val id: String,
     val adapterId: String,
     val actionId: String,
