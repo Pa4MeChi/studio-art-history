@@ -8,6 +8,7 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - Exact operation/adapter registry; no caller-selected adapter class, executable path, shell text or URL.
 - Authorization bridge to the Stage 4 `Arbiter` evaluator.
 - Separate mandatory approval-verifier port for operations requiring human approval.
+- Ed25519 signed approval-reference verifier with canonical request binding: request/principal, operation/action, resource/type, scope, policy reference, validity interval, complete bounded arguments and SHA-256 digest of the request payload.
 - Pre-execution and completion audit-event ports with no payload or credential fields.
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
@@ -17,7 +18,7 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 
 This is not a production executor or network client.
 
-- The approval verifier is a port; no production signature/trust-root implementation is included.
+- The Ed25519 verifier is implemented, but trusted-key provisioning, protected trust-root storage, key rotation/revocation and the human approval-signing workflow are not implemented.
 - The replay guard is supplied through the Stage 4 Arbiter port; production durability is not established.
 - Audit persistence is a port; no durable sink is included.
 - The external transport is a port only. There is no production HTTP transport, DNS/address pinning, TLS configuration, firewall policy or credential integration.
