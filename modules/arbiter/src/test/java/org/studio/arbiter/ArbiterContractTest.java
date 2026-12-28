@@ -108,6 +108,10 @@ public final class ArbiterContractTest {
         Decision unverifiedPrincipal = Arbiter.evaluate(request, policy, NOW, candidate -> true, (id, type) -> false);
         check(!unverifiedPrincipal.allowed() && unverifiedPrincipal.reason() == Reason.PRINCIPAL_UNVERIFIED,
                 "unverified principal fails closed");
+        Decision verifierCrash = Arbiter.evaluate(request, policy, NOW,
+                candidate -> { throw new IllegalStateException("verifier unavailable"); }, (id, type) -> true);
+        check(!verifierCrash.allowed() && verifierCrash.reason() == Reason.POLICY_UNVERIFIED,
+                "verifier failure fails closed");
     }
 
     private static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now) {
