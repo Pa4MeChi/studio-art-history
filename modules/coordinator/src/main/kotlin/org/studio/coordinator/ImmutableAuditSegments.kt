@@ -77,13 +77,15 @@ class ImmutableAuditSegmentStore(
     directory: Path,
     private val directorySync: DirectorySync = FileChannelDirectorySync(),
     private val permissionVerifier: LedgerPermissionVerifier? = null,
-    private val faultInjector: SegmentFaultInjector = SegmentFaultInjector.NONE
+    private val faultInjector: SegmentFaultInjector = SegmentFaultInjector.NONE,
+    private val maxTotalBytes: Long = 16L * 1024L * 1024L
 ) {
     private val root = directory.toAbsolutePath().normalize()
     private val lockPath = root.resolve(".segments.lock")
     private val localLock = locks.computeIfAbsent(root) { ReentrantLock() }
 
     init {
+        require(maxTotalBytes in 1..(1024L * 1024L * 1024L)) { "Segment-store byte limit is invalid" }
         require(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
             "Segment directory must already exist and must not be a symbolic link"
         }
@@ -109,6 +111,13 @@ class ImmutableAuditSegmentStore(
         val sequence = (entries.lastOrNull()?.sequence ?: 0L) + 1L
         val previousHash = entries.lastOrNull()?.hash ?: ByteArray(SEGMENT_HASH_BYTES)
         val encoded = encode(sequence, segmentId, previousHash, payload)
+        val currentBytes = Files.list(root).use { stream ->
+            stream.filter { it.fileName.toString().matches(Regex("segment-[0-9]{20}-[0-9a-f]{64}\\.seg")) }
+                .mapToLong { Files.size(it) }.sum()
+        }
+        require(currentBytes + encoded.size <= maxTotalBytes) {
+            "Immutable audit segment store reached its configured byte limit"
+        }
         val temp = root.resolve(tempName(sequence))
         val final = root.resolve(finalName(sequence, encoded.copyOfRange(encoded.size - SEGMENT_HASH_BYTES, encoded.size)))
         require(!Files.exists(temp, LinkOption.NOFOLLOW_LINKS)) { "An unresolved segment temp file already exists" }
@@ -230,6 +239,8 @@ class ImmutableAuditSegmentStore(
                 .sorted()
                 .toList()
         }
+        val totalBytes = files.sumOf { Files.size(it) }
+        require(totalBytes <= maxTotalBytes) { "Immutable audit segment store exceeds its configured byte limit" }
         val entries = ArrayList<Entry>()
         var expectedSequence = 1L
         var previousHash = ByteArray(SEGMENT_HASH_BYTES)
@@ -253,6 +264,12 @@ class ImmutableAuditSegmentStore(
             val temp = tempFiles.single()
             verifyPrivateFile(temp)
             val pending = decode(Files.readAllBytes(temp))
+            require(temp.fileName.toString() == tempName(pending.sequence)) {
+                "Pending segment filename does not match its sequence"
+            }
+            require(totalBytes + Files.size(temp) <= maxTotalBytes) {
+                "Pending segment exceeds the configured byte limit"
+            }
             require(pending.sequence == expectedSequence) { "Pending segment sequence is not the next expected sequence" }
             require(MessageDigest.isEqual(pending.previousHash, previousHash)) {
                 "Pending segment predecessor digest mismatch"
