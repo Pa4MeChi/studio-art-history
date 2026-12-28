@@ -4,7 +4,7 @@
 **Selected compiler:** Kotlin/JVM 2.5.0 stable  
 **Runtime requirement:** JDK 17 or later  
 **Bytecode target:** JVM 17  
-**Status:** Version and vendor checksum pinned; archive has not yet been downloaded or independently verified in this environment.
+**Status:** Version and vendor-published SHA-256 are pinned. CI has downloaded the official archive and verified its bytes against that published digest. This is vendor-digest verification, not an independent rebuild, source-to-binary correspondence proof or reproducible-build result.
 
 ## Why this version
 
@@ -21,7 +21,7 @@ Kotlin/JVM is a stable compiler target and produces Java-compatible JVM bytecode
 - Official asset SHA-256 published in GitHub release metadata: `eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27`
 - Compiler project licence: Apache License 2.0, with separately identified third-party components and notices in the upstream licence directory.
 
-The digest above is the release publisher's stated digest. It is not yet an independent reproduction, a reproducible-build result, or proof that the compiler was built from the exact reviewed source commit. Before CI uses the archive, the workflow must verify the downloaded bytes against the pinned digest and fail closed on mismatch.
+The digest above is the release publisher's stated digest. CI's sha256sum --check confirms that the downloaded bytes match that vendor-published digest and fails closed on mismatch. This does not independently reproduce the digest, establish a reproducible build, or prove that the compiler binary was built from the exact reviewed source commit.
 
 ## Compatibility constraints
 
