@@ -7,12 +7,14 @@ import java.time.Instant
  * Fixed remote route. A request cannot supply or override the origin, path, method,
  * proxy, redirect target or credentials.
  */
-data class FixedHttpsRoute(
+class FixedHttpsRoute(
     val routeId: String,
     val endpoint: URI,
-    val allowedQueryKeys: Set<String>,
+    allowedQueryKeys: Set<String>,
     val maxResponseBytes: Int
 ) {
+    val allowedQueryKeys: Set<String> = allowedQueryKeys.toSet()
+
     init {
         require(routeId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}")))
         require(endpoint.scheme == "https")
@@ -21,8 +23,8 @@ data class FixedHttpsRoute(
         require(endpoint.rawQuery == null && endpoint.rawFragment == null)
         require(endpoint.path.isNotBlank())
         require(maxResponseBytes in 1..1_048_576)
-        require(allowedQueryKeys.size <= 16)
-        allowedQueryKeys.forEach { require(it.matches(Regex("[A-Za-z][A-Za-z0-9_-]{0,39}"))) }
+        require(this.allowedQueryKeys.size <= 16)
+        this.allowedQueryKeys.forEach { require(it.matches(Regex("[A-Za-z][A-Za-z0-9_-]{0,39}"))) }
     }
 }
 
@@ -38,14 +40,15 @@ fun interface EgressTransport {
 }
 
 class ControlledExternalAdapter(
-    private val routesByOperation: Map<String, FixedHttpsRoute>,
+    routesByOperation: Map<String, FixedHttpsRoute>,
     private val transport: EgressTransport
 ) : OperationAdapter {
+    private val routesByOperation = routesByOperation.toMap()
     override val adapterId: String = "controlled-external-v1"
 
     init {
-        require(routesByOperation.isNotEmpty())
-        require(routesByOperation.keys.all { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}")) })
+        require(this.routesByOperation.isNotEmpty())
+        require(this.routesByOperation.keys.all { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,119}")) })
     }
 
     override fun execute(
@@ -53,6 +56,7 @@ class ControlledExternalAdapter(
         request: OperationRequest,
         context: AdapterContext
     ): AdapterResult {
+        require(operation.adapterId == adapterId) { "Operation is registered to another adapter" }
         check(!context.isCancelled()) { "Cancelled" }
         check(!context.isExpired()) { "Deadline elapsed" }
         val route = routesByOperation[operation.id] ?: error("No fixed route for operation")
