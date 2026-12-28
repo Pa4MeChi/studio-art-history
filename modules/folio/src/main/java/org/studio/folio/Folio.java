@@ -15,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -180,11 +179,13 @@ public final class Folio {
             KeyReference reference = envelope.keyReference().orElseThrow();
             SecretKey key = keys.resolve(reference);
             if (key == null) throw new GeneralSecurityException("Key reference unavailable");
-            return aead.decrypt(key, envelope.nonce(), associatedData(envelope), envelope.payload());
+            byte[] plaintext = aead.decrypt(key, envelope.nonce(), associatedData(envelope), envelope.payload());
+            if (plaintext.length != envelope.plaintextLength())
+                throw new FolioException(Failure.AUTHENTICATION_FAILED, "Authenticated payload length does not match envelope metadata");
+            return plaintext;
         } catch (AEADBadTagException exception) {
             throw new FolioException(Failure.AUTHENTICATION_FAILED, "Ciphertext authentication failed", exception);
         } catch (GeneralSecurityException | RuntimeException exception) {
-            if (exception instanceof FolioRuntimeException runtime) throw runtime.exception();
             throw new FolioException(Failure.KEY_UNAVAILABLE, "Required key or cryptographic provider is unavailable", exception);
         }
     }
@@ -205,6 +206,13 @@ public final class Folio {
             writeString(out, envelope.purpose());
             writeString(out, envelope.mediaType());
             out.writeInt(envelope.plaintextLength());
+            out.writeBoolean(envelope.keyReference().isPresent());
+            if (envelope.keyReference().isPresent()) {
+                KeyReference reference = envelope.keyReference().orElseThrow();
+                writeString(out, reference.id().namespace());
+                writeString(out, reference.id().value());
+                out.writeInt(reference.generation());
+            }
             out.flush();
             return bytes.toByteArray();
         } catch (IOException impossible) {
@@ -245,16 +253,12 @@ public final class Folio {
                 throw new GeneralSecurityException("AES key required");
             byte[] encoded = key.getEncoded();
             if (encoded != null && encoded.length != 32) throw new GeneralSecurityException("AES-256 key required");
+            // A non-exportable key may return null here. Its KeySource must attest that
+            // the referenced platform key was provisioned as AES-256.
         }
         private static void validateNonce(byte[] nonce) throws GeneralSecurityException {
             if (nonce == null || nonce.length != NONCE_BYTES) throw new GeneralSecurityException("96-bit GCM nonce required");
         }
     }
 
-    /** Internal bridge for checked failures raised by a key resolver adapter. */
-    private static final class FolioRuntimeException extends RuntimeException {
-        private final FolioException exception;
-        private FolioRuntimeException(FolioException exception) { this.exception = exception; }
-        private FolioException exception() { return exception; }
-    }
 }
