@@ -304,3 +304,8 @@ The durable-ledger test now includes eight independent JVM contenders on the CI 
 This is evidence for cooperating local JVM processes and the tested Ubuntu runner filesystem only. It is not evidence of power-loss durability, directory-entry persistence, Windows ACLs, Android storage semantics, network filesystems or malicious same-UID resistance.
 
 The prior in-place replay compaction was removed. Expired entries are ignored but retained, and the bounded ledger fails closed at capacity. Audit rotation remains unimplemented; its non-destructive immutable-segment protocol is documented separately. No retention/deletion period or archive destination has been selected.
+
+
+## Non-POSIX ACL fail-closed contract
+
+The ledger now exposes `LedgerPermissionVerifier` for non-POSIX deployments. If the filesystem does not support POSIX permissions, the replay/audit adapter refuses to open the ledger unless the composition root supplies a verifier that confirms owner-only ACLs for the specific file. No Windows ACL verifier is currently implemented or qualified. This avoids silently treating an unverified default ACL as secure.
