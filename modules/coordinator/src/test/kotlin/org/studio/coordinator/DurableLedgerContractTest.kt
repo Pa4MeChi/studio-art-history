@@ -57,7 +57,7 @@ fun runDurableLedgerContractTests() {
         val corruptPath = directory.resolve("corrupt-replay.log")
         check(FileReplayGuard(corruptPath, Clock.fixed(now, ZoneOffset.UTC))
             .claimOnce(Identifier("request", "corrupt-me"), expiry))
-        FileChannel.open(corruptPath, StandardOpenOption.WRITE).use { channel ->
+        FileChannel.open(corruptPath, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
             val last = ByteBuffer.allocate(1)
             channel.read(last, channel.size() - 1)
             last.flip()
