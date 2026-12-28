@@ -1,6 +1,6 @@
 # Stage 5 — local coordinator and controlled adapter design v0.1
 
-**Status:** Kotlin/JVM coordinator, Ed25519 request-bound approval verification, file-backed replay/audit adapters and pinned HTTPS transport are implemented and JVM-verified (latest PR-head CI run 52228721920; see `STAGE_5_IMPLEMENTATION_CHECKPOINT_2026-12-28.md`). Stage 5 remains in progress: trusted approval-key provisioning, production ledger qualification, hard cancellation for blocked writes, OS-level egress enforcement and any production remote route remain unresolved. The external adapter is disabled by default.  
+**Status:** Kotlin/JVM coordinator, Ed25519 request-bound approval verification, root-signed trust-manifest/signer-registry contracts, mandatory LAD capability gate, file-backed replay/audit adapters and pinned HTTPS transport are implemented and JVM contract-tested. Stage 5 remains in progress: production root/key custody and rollback-resistant state, production ledger qualification/rotation, hard cancellation for blocked writes, OS-level egress enforcement, and platform-specific qualification remain unresolved. The external adapter is disabled by default.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Parent baseline:** `construction/art-history-foundation-v0.1`  
 **Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
