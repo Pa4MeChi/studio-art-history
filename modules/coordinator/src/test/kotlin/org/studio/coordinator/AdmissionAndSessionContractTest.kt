@@ -142,7 +142,7 @@ fun runAdmissionAndSessionContractTests() {
         SessionRequestCode.ACCEPTED) // Out-of-order delivery inside the window.
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 3L).code ==
         SessionRequestCode.REPLAY)
-    repeat(5L..10_000L) { sequence ->
+    (5L..10_000L).forEach { sequence ->
         check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry",
             "lesson.read", sequence).code == SessionRequestCode.ACCEPTED)
     }
@@ -178,10 +178,15 @@ fun runAdmissionAndSessionContractTests() {
     check(boundedSequence.claim(1L) == SequenceClaim.ACCEPTED)
     check(boundedSequence.claim(100L) == SequenceClaim.FORWARD_JUMP)
     check(boundedSequence.claim(2L) == SequenceClaim.ACCEPTED)
-    check(boundedSequence.claim(1L) == SequenceClaim.ACCEPTED)
     check(boundedSequence.claim(1L) == SequenceClaim.REPLAY)
+    check(boundedSequence.claim(3L) == SequenceClaim.ACCEPTED)
+    check(boundedSequence.claim(2L) == SequenceClaim.REPLAY)
     check(boundedSequence.claim(0L) == SequenceClaim.INVALID)
     check(boundedSequence.capacityBits() == 64)
+    val staleSequence = SlidingSequenceWindow(width = 64, maxForwardJump = 100L)
+    check(staleSequence.claim(1L) == SequenceClaim.ACCEPTED)
+    check(staleSequence.claim(65L) == SequenceClaim.ACCEPTED)
+    check(staleSequence.claim(1L) == SequenceClaim.TOO_OLD)
 
     val expiryWindow = SingleUseTicketWindow(1, ByteArray(32) { 9 })
     check(expiryWindow.claim("issuer-1", "short", now.plusSeconds(5), now) == SingleUseClaim.CLAIMED)
