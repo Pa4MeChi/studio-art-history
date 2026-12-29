@@ -10,7 +10,7 @@ fun runSignedApprovalVerifierContractTests() {
     val request = OperationRequest(
         "approval-req-01", "researcher", PrincipalKind.HUMAN,
         "lookup-record", "lookup", "catalogue", "catalogue", "read",
-        now, now.plusSeconds(90),
+        "A".repeat(43), 1L, now, now.plusSeconds(90),
         mapOf("record" to "A-1", "language" to "en"),
         "bound payload".toByteArray()
     )
@@ -33,7 +33,7 @@ fun runSignedApprovalVerifierContractTests() {
     val changedArguments = OperationRequest(
         request.requestId, request.principalId, request.principalKind,
         request.operationId, request.actionId, request.resourceId, request.resourceType,
-        request.scope, request.issuedAt, request.expiresAt,
+        request.scope, request.sessionCredential(), request.sequence, request.issuedAt, request.expiresAt,
         mapOf("record" to "A-2", "language" to "en"), request.payload()
     )
     check(!verifier.verify(token, changedArguments, policyReference, now))
