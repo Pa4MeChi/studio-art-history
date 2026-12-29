@@ -41,8 +41,8 @@ fun runSignedApprovalVerifierContractTests() {
     val changedPayload = OperationRequest(
         request.requestId, request.principalId, request.principalKind,
         request.operationId, request.actionId, request.resourceId, request.resourceType,
-        request.scope, request.issuedAt, request.expiresAt,
-        request.arguments, "different payload".toByteArray()
+        request.scope, request.sessionCredential(), request.sequence,
+        request.issuedAt, request.expiresAt, request.arguments, "different payload".toByteArray()
     )
     check(!verifier.verify(token, changedPayload, policyReference, now))
 
