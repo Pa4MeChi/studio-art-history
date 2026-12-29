@@ -90,7 +90,15 @@ The search did not find one established project that implements the whole propos
 
 **Lesson:** ephemeral active sessions and explicit expiry are useful. This repository is a recent, low-adoption research lead, not a production endorsement.
 
-### 2.7 guard: fixed-capacity replay window and rate controls
+### 2.7 Gorilla Sessions: established cookie and filesystem session infrastructure
+
+- Repository: https://github.com/gorilla/sessions
+- Repository snapshot: 3,154 stars, 384 forks; BSD-3-Clause; not archived; last push observed 2024-08-20.
+- Provides signed/optionally encrypted cookie sessions, filesystem sessions, key rotation and custom store infrastructure.
+
+**Lesson:** a widely used session library is not automatically an admission-abuse control. The inspected scope is session storage and cookie infrastructure.
+
+### 2.8 guard: fixed-capacity replay window and rate controls
 
 - Repository: https://github.com/djylb/guard
 - Reviewed head: `3ab2258e14c78cdab698b8c27176340261e27c16`.
@@ -101,6 +109,8 @@ The search did not find one established project that implements the whole propos
 **Lesson:** replay state must only be created after authenticating the message. When capacity is full, silently evicting still-valid replay records can reopen replay; reject or deliberately narrow the acceptance window instead.
 
 ## 3. Comparison and gap
+
+**Role boundary inside this repository:** the existing Stage 5 class named `LiaisonAssuranceDesk` currently evaluates platform/runtime capability evidence before coordinator dispatch. The new `TicketAdmissionDesk` is deliberately separate and validates a presented ticket. We have not silently combined those distinct jobs or changed the existing LAD contract. A later architecture review must decide whether the ticket desk is a separate ingress component or whether LAD's name/responsibilities should be revised.
 
 The public ecosystem already contains:
 - general-purpose session managers;
