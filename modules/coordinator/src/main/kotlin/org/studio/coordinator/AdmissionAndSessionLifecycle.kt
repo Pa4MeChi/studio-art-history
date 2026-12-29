@@ -60,7 +60,7 @@ fun interface TicketVerifier {
 
 enum class TicketAdmissionCode {
     ACCEPTED, MALFORMED, INVALID, NOT_YET_VALID, EXPIRED, WRONG_AUDIENCE,
-    WRONG_PURPOSE, INSUFFICIENT_SCOPE, REPLAY, REPLAY_CAPACITY, REPLAY_PROTECTION_UNAVAILABLE
+    WRONG_PURPOSE, INSUFFICIENT_SCOPE
 }
 
 class VerifiedAdmission internal constructor(val claims: TicketClaims)
@@ -130,7 +130,6 @@ class SingleUseTicketWindow(
 /** Stateless validation: rejected tickets create no session, replay or per-ticket blacklist record. */
 class TicketAdmissionDesk(
     private val verifier: TicketVerifier,
-    private val replayWindow: SingleUseTicketWindow?,
     private val clock: Clock = Clock.systemUTC(),
     private val maxTicketBytes: Int = 4096,
     private val maxLifetime: Duration = Duration.ofMinutes(15),
@@ -154,11 +153,9 @@ class TicketAdmissionDesk(
             !ADMISSION_ID.matches(requiredScope)) {
             return TicketAdmissionResult(TicketAdmissionCode.MALFORMED)
         }
-
         val now = clock.instant()
         val claims = try { verifier.verify(bytes, now) } catch (_: Exception) { null }
             ?: return TicketAdmissionResult(TicketAdmissionCode.INVALID)
-
         if (claims.audience != audience) return TicketAdmissionResult(TicketAdmissionCode.WRONG_AUDIENCE)
         if (claims.purpose != purpose) return TicketAdmissionResult(TicketAdmissionCode.WRONG_PURPOSE)
         if (requiredScope !in claims.scopes) return TicketAdmissionResult(TicketAdmissionCode.INSUFFICIENT_SCOPE)
@@ -170,22 +167,12 @@ class TicketAdmissionDesk(
         if (lifetime.isNegative || lifetime.isZero || lifetime > maxLifetime) {
             return TicketAdmissionResult(TicketAdmissionCode.INVALID)
         }
-
-        if (claims.singleUse) {
-            val window = replayWindow
-                ?: return TicketAdmissionResult(TicketAdmissionCode.REPLAY_PROTECTION_UNAVAILABLE)
-            when (window.claim(claims.issuerId, claims.ticketId, claims.expiresAt, now)) {
-                SingleUseClaim.CLAIMED -> Unit
-                SingleUseClaim.REPLAY -> return TicketAdmissionResult(TicketAdmissionCode.REPLAY)
-                SingleUseClaim.FULL -> return TicketAdmissionResult(TicketAdmissionCode.REPLAY_CAPACITY)
-                SingleUseClaim.EXPIRED -> return TicketAdmissionResult(TicketAdmissionCode.EXPIRED)
-            }
-        }
+        // Deliberately stateless: replay/session state belongs to the receiving runtime's session manager.
         return TicketAdmissionResult(TicketAdmissionCode.ACCEPTED, VerifiedAdmission(claims))
     }
 }
 
-enum class SessionOpenCode { OPENED, EXPIRED_ADMISSION, CAPACITY_REACHED }
+enum class SessionOpenCode { OPENED, EXPIRED_ADMISSION, CAPACITY_REACHED, REPLAYED_TICKET, REPLAY_CAPACITY, REPLAY_PROTECTION_UNAVAILABLE }
 
 data class SessionView(
     val sessionId: String,
@@ -213,7 +200,8 @@ class EphemeralSessionRegistry(
     private val absoluteLifetime: Duration,
     private val clock: Clock = Clock.systemUTC(),
     private val nanoTime: () -> Long = System::nanoTime,
-    private val random: SecureRandom = SecureRandom()
+    private val random: SecureRandom = SecureRandom(),
+    private val singleUseWindow: SingleUseTicketWindow? = null
 ) {
     private data class Entry(
         val view: SessionView,
@@ -242,6 +230,16 @@ class EphemeralSessionRegistry(
         synchronized(lock) {
             reapLocked(now)
             if (active.size >= maxSessions) return SessionOpenResult(SessionOpenCode.CAPACITY_REACHED)
+            if (claims.singleUse) {
+                val window = singleUseWindow
+                    ?: return SessionOpenResult(SessionOpenCode.REPLAY_PROTECTION_UNAVAILABLE)
+                when (window.claim(claims.issuerId, claims.ticketId, claims.expiresAt, wallNow)) {
+                    SingleUseClaim.CLAIMED -> Unit
+                    SingleUseClaim.REPLAY -> return SessionOpenResult(SessionOpenCode.REPLAYED_TICKET)
+                    SingleUseClaim.FULL -> return SessionOpenResult(SessionOpenCode.REPLAY_CAPACITY)
+                    SingleUseClaim.EXPIRED -> return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)
+                }
+            }
             val ticketRemaining = Duration.between(wallNow, claims.expiresAt).toNanos()
             val life = minOf(absoluteNanos, ticketRemaining)
             if (life <= 0L) return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)

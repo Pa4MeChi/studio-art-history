@@ -16,8 +16,8 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - File-backed redacted audit sink with forced writes, bounded records and a SHA-256 hash chain.\n- Candidate immutable audit segment store: one sealed segment per event, domain-separated hash chain, stable cross-process lock, forced temp file, atomic rename only, parent-directory sync, idempotent event IDs, and fail-closed pending-segment recovery.
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
-- Stateless ticket-admission contract and process-local ephemeral active-session registry; rejected tickets create no per-ticket state.
-- Fixed-memory ingress token bucket and bounded single-use ticket replay window; capacity exhaustion fails closed without evicting live replay claims or active sessions.
+- Stateless ticket-admission contract and process-local ephemeral active-session registry; rejected tickets create no per-ticket state. The ticket desk performs no replay bookkeeping.
+- Fixed-memory ingress token bucket and bounded single-use ticket replay window owned by the receiving session manager; capacity exhaustion fails closed without evicting live replay claims or active sessions.
 - Kotlin/JVM contract tests, including a 10,000-unique-invalid-ticket state-growth regression.
 
 ## Security limits

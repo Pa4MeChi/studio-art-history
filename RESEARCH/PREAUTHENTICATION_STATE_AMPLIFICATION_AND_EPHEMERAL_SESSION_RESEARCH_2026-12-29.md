@@ -141,8 +141,8 @@ The current prototype is in `modules/coordinator/src/main/kotlin/org/studio/coor
 Its responsibilities are deliberately separated:
 
 1. **TicketAdmissionDesk:** delegates cryptographic verification to a mandatory verifier port, then checks audience, purpose, scope and validity interval. It does not persist rejected tickets.
-2. **SingleUseTicketWindow:** stores only authenticated single-use ticket identifiers, hashed with a per-process HMAC key, until their signed expiry. It has a fixed capacity and rejects new claims when full.
-3. **EphemeralSessionRegistry:** stores only admitted active sessions. Idle and absolute expiry use a monotonic clock. Expired entries are removed. At capacity it refuses a new session instead of evicting a live one.
+2. **SingleUseTicketWindow:** owned by the receiving runtime's session manager, it stores only authenticated single-use ticket identifiers, hashed with a per-process HMAC key, until their signed expiry. It has a fixed capacity and rejects new claims when full. The ticket desk itself does not claim or retain replay state.
+3. **EphemeralSessionRegistry:** stores only admitted active sessions and owns the one-time replay window. It checks active-session capacity before consuming a ticket, then claims a verified one-time ticket and creates the session. Idle and absolute expiry use a monotonic clock. Expired entries are removed. At capacity it refuses a new session instead of evicting a live one.
 4. **BoundedIngressLimiter:** uses one global token bucket and a fixed array of keyed-hash source buckets. It retains no per-source map; hash collisions share a conservative budget.
 
 No upstream code has been copied, transplanted or added as a dependency. The implementation is an original contract prototype informed by public design patterns and inspected behaviour.

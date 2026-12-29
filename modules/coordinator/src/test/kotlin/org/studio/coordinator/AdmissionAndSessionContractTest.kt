@@ -17,8 +17,7 @@ fun runAdmissionAndSessionContractTests() {
     val clock = Clock.fixed(now, ZoneOffset.UTC)
     val claims = HashMap<String, TicketClaims>()
     val verifier = TicketVerifier { bytes, _ -> claims[bytes.decodeToString()] }
-    val replay = SingleUseTicketWindow(2, ByteArray(32) { (it + 1).toByte() })
-    val desk = TicketAdmissionDesk(verifier, replay, clock)
+    val desk = TicketAdmissionDesk(verifier, clock)
 
     fun addTicket(id: String, singleUse: Boolean = true, audience: String = "studio-runtime",
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
@@ -26,13 +25,12 @@ fun runAdmissionAndSessionContractTests() {
         claims[id] = TicketClaims(id, "issuer-1", "artist-1", audience, purpose,
             scopes, issued, expiry, singleUse)
     }
-    fun admit(id: String, target: TicketAdmissionDesk = desk) =
-        target.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read")
+    fun admit(id: String) =
+        desk.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read")
 
     addTicket("one")
     check(admit("one").code == TicketAdmissionCode.ACCEPTED)
-    check(admit("one").code == TicketAdmissionCode.REPLAY)
-    check(replay.size(now) == 1)
+    check(admit("one").code == TicketAdmissionCode.ACCEPTED) // Ticket desk itself is stateless.
 
     addTicket("wrong-audience", audience = "other-runtime")
     check(admit("wrong-audience").code == TicketAdmissionCode.WRONG_AUDIENCE)
@@ -40,48 +38,87 @@ fun runAdmissionAndSessionContractTests() {
     check(admit("wrong-purpose").code == TicketAdmissionCode.WRONG_PURPOSE)
     addTicket("wrong-scope", scopes = setOf("lesson.draw"))
     check(admit("wrong-scope").code == TicketAdmissionCode.INSUFFICIENT_SCOPE)
-    check(replay.size(now) == 1) // Rejected tickets did not consume replay state.
 
-    addTicket("two")
-    check(admit("two").code == TicketAdmissionCode.ACCEPTED)
-    addTicket("three")
-    check(admit("three").code == TicketAdmissionCode.REPLAY_CAPACITY)
-    check(replay.size(now) == 2)
-
-    val noWindow = TicketAdmissionDesk(
-        TicketVerifier { _, _ -> TicketClaims("no-window", "issuer-1", "artist-1",
-            "studio-runtime", "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), true) },
-        null, clock
+    val noWindowAdmission = admit("one")
+    val noWindowRegistry = EphemeralSessionRegistry(
+        2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock
     )
-    check(noWindow.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
-        "lesson.read").code == TicketAdmissionCode.REPLAY_PROTECTION_UNAVAILABLE)
+    check(noWindowRegistry.open(noWindowAdmission.admission!!).code ==
+        SessionOpenCode.REPLAY_PROTECTION_UNAVAILABLE)
 
     val future = TicketAdmissionDesk(
         TicketVerifier { _, _ -> TicketClaims("future", "issuer-1", "artist-1",
             "studio-runtime", "lesson-entry", setOf("lesson.read"), now.plusSeconds(60),
-            now.plusSeconds(120), false) }, null, clock
+            now.plusSeconds(120), false) }, clock
     )
     check(future.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
         "lesson.read").code == TicketAdmissionCode.NOT_YET_VALID)
 
-    // A flood of unique invalid tickets creates no per-ticket rejection or session state.
+    // A flood of unique invalid tickets creates no per-ticket rejection, replay or session state.
     val floodWindow = SingleUseTicketWindow(8, ByteArray(32) { 7 })
     var checks = 0
-    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, floodWindow, clock)
+    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, clock)
+    val nano = TestNanoClock()
+    val floodRegistry = EphemeralSessionRegistry(
+        4, Duration.ofSeconds(30), Duration.ofMinutes(2), clock, nano::now,
+        singleUseWindow = floodWindow
+    )
     repeat(10_000) { i ->
-        check(invalidDesk.admit(AdmissionTicket("invalid-$i".toByteArray()),
-            "studio-runtime", "lesson-entry", "lesson.read").code == TicketAdmissionCode.INVALID)
+        val rejected = invalidDesk.admit(AdmissionTicket("invalid-$i".toByteArray()),
+            "studio-runtime", "lesson-entry", "lesson.read")
+        check(rejected.code == TicketAdmissionCode.INVALID)
     }
     check(checks == 10_000)
     check(floodWindow.size(now) == 0)
+    check(floodRegistry.activeCount() == 0)
 
-    val nano = TestNanoClock()
-    val registry = EphemeralSessionRegistry(1, Duration.ofSeconds(5), Duration.ofMinutes(2),
-        clock, nano::now)
+    // The receiving session manager claims authenticated single-use tickets.
+    addTicket("one-session")
+    val oneSessionAdmission = admit("one-session").admission!!
+    val oneSessionWindow = SingleUseTicketWindow(2, ByteArray(32) { 4 })
+    val oneSessionRegistry = EphemeralSessionRegistry(
+        2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock, nano::now,
+        singleUseWindow = oneSessionWindow
+    )
+    check(oneSessionRegistry.open(oneSessionAdmission).code == SessionOpenCode.OPENED)
+    check(oneSessionRegistry.open(oneSessionAdmission).code == SessionOpenCode.REPLAYED_TICKET)
+    check(oneSessionWindow.size(now) == 1)
+    check(oneSessionRegistry.open(admit("one-session").admission!!).code ==
+        SessionOpenCode.REPLAYED_TICKET)
+
+    // Replay capacity fails closed; a still-live accepted nonce is never evicted.
+    addTicket("cap-a")
+    addTicket("cap-b")
+    val capacityWindow = SingleUseTicketWindow(1, ByteArray(32) { 5 })
+    val capacityRegistry = EphemeralSessionRegistry(
+        3, Duration.ofMinutes(1), Duration.ofMinutes(2), clock, nano::now,
+        singleUseWindow = capacityWindow
+    )
+    check(capacityRegistry.open(admit("cap-a").admission!!).code == SessionOpenCode.OPENED)
+    check(capacityRegistry.open(admit("cap-b").admission!!).code == SessionOpenCode.REPLAY_CAPACITY)
+    check(capacityWindow.size(now) == 1)
+
+    // Session capacity is checked before a one-time ticket is consumed.
+    addTicket("fill-session", singleUse = false)
+    addTicket("deferred-session")
+    val deferWindow = SingleUseTicketWindow(2, ByteArray(32) { 6 })
+    val deferRegistry = EphemeralSessionRegistry(
+        1, Duration.ofMinutes(1), Duration.ofMinutes(2), clock, nano::now,
+        singleUseWindow = deferWindow
+    )
+    val fill = deferRegistry.open(admit("fill-session").admission!!).session!!
+    val deferred = admit("deferred-session").admission!!
+    check(deferRegistry.open(deferred).code == SessionOpenCode.CAPACITY_REACHED)
+    check(deferWindow.size(now) == 0)
+    check(deferRegistry.close(fill.sessionId))
+    check(deferRegistry.open(deferred).code == SessionOpenCode.OPENED)
+
+    // Active sessions expire and are removed, not retained as blacklist tombstones.
     addTicket("session-a", singleUse = false)
-    val reusableDesk = TicketAdmissionDesk(verifier, null, clock)
-    val a = reusableDesk.admit(AdmissionTicket("session-a".toByteArray()),
-        "studio-runtime", "lesson-entry", "lesson.read")
+    val registry = EphemeralSessionRegistry(
+        1, Duration.ofSeconds(5), Duration.ofMinutes(2), clock, nano::now
+    )
+    val a = admit("session-a")
     check(a.code == TicketAdmissionCode.ACCEPTED)
     val opened = registry.open(a.admission!!)
     check(opened.code == SessionOpenCode.OPENED)
@@ -92,14 +129,13 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
 
     addTicket("session-b", singleUse = false)
-    val b = reusableDesk.admit(AdmissionTicket("session-b".toByteArray()),
-        "studio-runtime", "lesson-entry", "lesson.read")
+    val b = admit("session-b")
     check(registry.open(b.admission!!).code == SessionOpenCode.CAPACITY_REACHED)
-    check(registry.activeCount() == 1) // A live session is not evicted to admit another.
+    check(registry.activeCount() == 1)
 
     nano.advance(Duration.ofSeconds(6))
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read") == null)
-    check(registry.activeCount() == 0) // Expiry removes the entry; no tombstone remains.
+    check(registry.activeCount() == 0)
     check(registry.closeSubject("artist-1") == 0)
 
     val closeRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2),
