@@ -31,7 +31,7 @@ private val TRUST_ID_PATTERN = Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}")
 enum class TrustSignerStatus { ACTIVE, REVOKED }
 enum class TrustRollbackCapability { ROLLBACK_RESISTANT, ROLLBACK_DETECTING_ONLY, UNQUALIFIED }
 
-/** A public approval signer record. No private key material is accepted or stored. */
+/** A public purpose-scoped signer record. No private key material is accepted or stored. */
 class TrustSignerRecord(
     val keyId: String,
     val algorithm: String,
@@ -49,7 +49,9 @@ class TrustSignerRecord(
     init {
         require(TRUST_ID_PATTERN.matches(keyId))
         require(algorithm == TRUST_ALGORITHM_ED25519) { "Unsupported signer algorithm" }
-        require(purpose == "approval-signing") { "Unsupported signer purpose" }
+        require(purpose in setOf("approval-signing", "admission-ticket-signing")) {
+            "Unsupported signer purpose"
+        }
         require(encodedKey.isNotEmpty() && encodedKey.size <= MAX_TRUST_PUBLIC_KEY_BYTES)
         require(validUntil.isAfter(validFrom))
         require((status == TrustSignerStatus.REVOKED) == (revocationEffectiveAt != null))
