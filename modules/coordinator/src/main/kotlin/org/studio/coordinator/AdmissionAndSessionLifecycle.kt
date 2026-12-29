@@ -35,6 +35,7 @@ class TicketClaims(
     val ticketId: String,
     val issuerId: String,
     val subjectId: String,
+    val runtimeEpoch: String,
     val audience: String,
     val purpose: String,
     scopes: Set<String>,
@@ -46,6 +47,9 @@ class TicketClaims(
     init {
         listOf(ticketId, issuerId, subjectId, audience, purpose).forEach {
             require(ADMISSION_ID.matches(it))
+        }
+        require(runtimeEpoch.matches(Regex("[A-Za-z0-9_-]{22}"))) {
+            "Runtime epoch must be a 128-bit base64url identifier"
         }
         require(this.scopes.isNotEmpty() && this.scopes.size <= 32)
         this.scopes.forEach { require(ADMISSION_ID.matches(it)) }
@@ -59,7 +63,7 @@ fun interface TicketVerifier {
 }
 
 enum class TicketAdmissionCode {
-    ACCEPTED, MALFORMED, INVALID, NOT_YET_VALID, EXPIRED, WRONG_AUDIENCE,
+    ACCEPTED, MALFORMED, INVALID, NOT_YET_VALID, EXPIRED, WRONG_RUNTIME, WRONG_AUDIENCE,
     WRONG_PURPOSE, INSUFFICIENT_SCOPE
 }
 
@@ -127,15 +131,32 @@ class SingleUseTicketWindow(
     }
 }
 
+/**
+ * Random, non-secret identifier for one receiving-process lifetime.
+ * The trusted ticket issuer must bind each ticket to the current value.
+ * Regenerate on every runtime start; never restore it from backup.
+ */
+class RuntimeEpoch private constructor(val value: String) {
+    companion object {
+        fun generate(random: SecureRandom = SecureRandom()): RuntimeEpoch {
+            val bytes = ByteArray(16)
+            random.nextBytes(bytes)
+            return RuntimeEpoch(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes))
+        }
+    }
+}
+
 /** Stateless validation: rejected tickets create no session, replay or per-ticket blacklist record. */
 class TicketAdmissionDesk(
     private val verifier: TicketVerifier,
+    private val expectedRuntimeEpoch: String,
     private val clock: Clock = Clock.systemUTC(),
     private val maxTicketBytes: Int = 4096,
     private val maxLifetime: Duration = Duration.ofMinutes(15),
     private val clockSkew: Duration = Duration.ofSeconds(30)
 ) {
     init {
+        require(expectedRuntimeEpoch.matches(Regex("[A-Za-z0-9_-]{22}")))
         require(maxTicketBytes in 1..65_536)
         require(!maxLifetime.isNegative && !maxLifetime.isZero && maxLifetime <= Duration.ofDays(7))
         require(!clockSkew.isNegative && clockSkew <= Duration.ofMinutes(2))
@@ -156,6 +177,7 @@ class TicketAdmissionDesk(
         val now = clock.instant()
         val claims = try { verifier.verify(bytes, now) } catch (_: Exception) { null }
             ?: return TicketAdmissionResult(TicketAdmissionCode.INVALID)
+        if (claims.runtimeEpoch != expectedRuntimeEpoch) return TicketAdmissionResult(TicketAdmissionCode.WRONG_RUNTIME)
         if (claims.audience != audience) return TicketAdmissionResult(TicketAdmissionCode.WRONG_AUDIENCE)
         if (claims.purpose != purpose) return TicketAdmissionResult(TicketAdmissionCode.WRONG_PURPOSE)
         if (requiredScope !in claims.scopes) return TicketAdmissionResult(TicketAdmissionCode.INSUFFICIENT_SCOPE)
@@ -262,7 +284,7 @@ class SlidingSequenceWindow(
 }
 
 enum class SessionRequestCode {
-    ACCEPTED, INVALID_SESSION, EXPIRED, WRONG_AUDIENCE, WRONG_PURPOSE,
+    ACCEPTED, INVALID_SESSION, EXPIRED, WRONG_SUBJECT, WRONG_AUDIENCE, WRONG_PURPOSE,
     INSUFFICIENT_SCOPE, INVALID_SEQUENCE, REPLAY, TOO_OLD, FORWARD_JUMP
 }
 
@@ -371,6 +393,7 @@ class EphemeralSessionRegistry(
         audience: String,
         purpose: String,
         requiredScope: String,
+        expectedSubjectId: String,
         sequence: Long
     ): SessionRequestResult {
         if (!SESSION_ID.matches(sessionId)) return SessionRequestResult(SessionRequestCode.INVALID_SESSION)
@@ -383,6 +406,7 @@ class EphemeralSessionRegistry(
                 return SessionRequestResult(SessionRequestCode.EXPIRED)
             }
             val view = entry.view
+            if (view.subjectId != expectedSubjectId) return SessionRequestResult(SessionRequestCode.WRONG_SUBJECT)
             if (view.audience != audience) return SessionRequestResult(SessionRequestCode.WRONG_AUDIENCE)
             if (view.purpose != purpose) return SessionRequestResult(SessionRequestCode.WRONG_PURPOSE)
             if (requiredScope !in view.scopes) return SessionRequestResult(SessionRequestCode.INSUFFICIENT_SCOPE)

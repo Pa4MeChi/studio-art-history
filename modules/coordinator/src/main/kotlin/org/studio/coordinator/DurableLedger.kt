@@ -221,19 +221,20 @@ private class DurableRecordFile(
 }
 
 /**
- * File-backed replay guard. Each accepted request ID is forced to the storage
- * device before true is returned. Expired records are ignored but retained;
- * the bounded file fails closed at capacity rather than using destructive
- * in-place compaction. The parent directory must be provisioned and trusted.
+ * Legacy file-backed per-request replay ledger retained for migration comparison only.
+ * The Stage 5 coordinator no longer uses it: authenticated session sequence windows
+ * provide bounded replay state that expires with the active session. Do not wire this
+ * adapter into new execution paths. Expired records remain physically retained.
  */
-class FileReplayGuard(
+@Deprecated("Legacy migration/reference adapter; use EphemeralSessionRegistry per-session sequence windows")
+class LegacyFileReplayGuard(
     path: Path,
     private val clock: Clock = Clock.systemUTC(),
     permissionVerifier: LedgerPermissionVerifier? = null
-) : Arbiter.RequestReplayGuard {
+) {
     private val ledger = DurableRecordFile(path, permissionVerifier)
 
-    override fun claimOnce(requestId: Identifier, expiresAt: Instant): Boolean =
+    fun claimOnce(requestId: Identifier, expiresAt: Instant): Boolean =
         ledger.exclusive { tx ->
             val now = clock.instant()
             var alreadyClaimed = false

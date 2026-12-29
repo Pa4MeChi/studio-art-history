@@ -27,6 +27,8 @@ class OperationRequest(
     val resourceId: String,
     val resourceType: String,
     val scope: String,
+    sessionCredential: String,
+    val sequence: Long,
     val issuedAt: Instant,
     val expiresAt: Instant,
     arguments: Map<String, String>,
@@ -35,7 +37,9 @@ class OperationRequest(
 ) {
     val arguments: Map<String, String>
     private val payloadBytes: ByteArray
+    private val sessionCredentialValue: String
 
+    internal fun sessionCredential(): String = sessionCredentialValue
     fun payload(): ByteArray = payloadBytes.clone()
 
     init {
@@ -46,6 +50,8 @@ class OperationRequest(
         requireToken(resourceId, "resourceId")
         requireToken(resourceType, "resourceType")
         require(scope.isNotBlank() && scope.length <= 256) { "Invalid scope" }
+        require(sessionCredential.matches(Regex("[A-Za-z0-9_-]{43}"))) { "Invalid session credential" }
+        require(sequence > 0L) { "Invalid session sequence" }
         require(expiresAt.isAfter(issuedAt)) { "Invalid request interval" }
         require(Duration.between(issuedAt, expiresAt).seconds <= MAX_REQUEST_LIFETIME_SECONDS) {
             "Request lifetime exceeds five-minute limit"
@@ -59,6 +65,7 @@ class OperationRequest(
         approvalReference?.let { requireToken(it, "approvalReference") }
         this.arguments = Collections.unmodifiableMap(LinkedHashMap(arguments))
         this.payloadBytes = payload.clone()
+        this.sessionCredentialValue = sessionCredential
     }
 }
 
@@ -109,11 +116,27 @@ fun interface AuthorizationGate {
     fun evaluate(request: OperationRequest, now: Instant): AuthorizationOutcome
 }
 
+/** Validates a bearer session and consumes its sequence before policy evaluation. */
+fun interface SessionRequestGate {
+    fun validate(request: OperationRequest): SessionRequestCode
+}
+
+class EphemeralSessionRequestGate(
+    private val sessions: EphemeralSessionRegistry,
+    private val audience: String,
+    private val purpose: String
+) : SessionRequestGate {
+    override fun validate(request: OperationRequest): SessionRequestCode =
+        sessions.validateRequest(
+            request.sessionCredential(), audience, purpose, request.scope,
+            request.principalId, request.sequence
+        ).code
+}
+
 class ArbiterAuthorizationGate(
     private val policy: Arbiter.Policy,
     private val policyVerifier: Arbiter.PolicyVerifier,
-    private val principalVerifier: Arbiter.PrincipalVerifier,
-    private val replayGuard: Arbiter.RequestReplayGuard
+    private val principalVerifier: Arbiter.PrincipalVerifier
 ) : AuthorizationGate {
     override fun evaluate(request: OperationRequest, now: Instant): AuthorizationOutcome {
         val principalType = when (request.principalKind) {
@@ -133,7 +156,7 @@ class ArbiterAuthorizationGate(
             request.expiresAt
         )
         val decision = Arbiter.evaluate(
-            arbiterRequest, policy, now, policyVerifier, principalVerifier, replayGuard
+            arbiterRequest, policy, now, policyVerifier, principalVerifier
         )
         return AuthorizationOutcome(
             decision.allowed(),
@@ -186,7 +209,7 @@ fun interface AuditSink {
 enum class ResultCode {
     COMPLETED, CANCELLED, DENIED_INVALID_REQUEST, DENIED_UNKNOWN_OPERATION, DENIED_UNKNOWN_ADAPTER,
     DENIED_ACTION, DENIED_SCOPE, DENIED_RESOURCE_TYPE, DENIED_AUTHORIZATION, DENIED_APPROVAL,
-    DENIED_AUDIT_UNAVAILABLE, DENIED_CAPABILITY, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
+    DENIED_AUDIT_UNAVAILABLE, DENIED_CAPABILITY, DENIED_SESSION, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
     COMPLETED_AUDIT_INCOMPLETE
 }
 
@@ -200,6 +223,7 @@ class Coordinator(
     operations: List<OperationDefinition>,
     adapters: List<OperationAdapter>,
     private val authorization: AuthorizationGate,
+    private val sessionGate: SessionRequestGate,
     private val approvalVerifier: ApprovalVerifier,
     private val audit: AuditSink,
     private val capabilityGate: ExecutionCapabilityGate,
@@ -231,12 +255,19 @@ class Coordinator(
                 if (recorded) detail else "$detail; denial audit could not be persisted")
         }
 
+        if (request.expiresAt <= now || request.issuedAt > now.plusSeconds(30)) {
+            return result(ResultCode.DENIED_INVALID_REQUEST, request,
+                "Request is expired or from the future; unauthenticated denials are not durably logged")
+        }
+        val sessionCode = try { sessionGate.validate(request) } catch (_: Exception) {
+            SessionRequestCode.INVALID_SESSION
+        }
+        if (sessionCode != SessionRequestCode.ACCEPTED) {
+            // Do not append one durable audit record for every unauthenticated or invalid-session probe.
+            return result(ResultCode.DENIED_SESSION, request, "Session admission rejected: $sessionCode")
+        }
         if (cancellation.isCancelled()) {
             return deny(ResultCode.CANCELLED, "CANCELLED", "Cancelled before authorization")
-        }
-        if (request.expiresAt <= now || request.issuedAt > now.plusSeconds(30)) {
-            return deny(ResultCode.DENIED_INVALID_REQUEST, "DENIED_INVALID_REQUEST",
-                "Request is expired or from the future")
         }
         val operation = operationById[request.operationId]
             ?: return deny(ResultCode.DENIED_UNKNOWN_OPERATION, "DENIED_UNKNOWN_OPERATION",

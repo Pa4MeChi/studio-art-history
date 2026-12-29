@@ -29,7 +29,7 @@ public final class Arbiter {
     public enum Effect { ALLOW, DENY }
     public enum Reason {
         EXPLICIT_DENY, EXPLICIT_ALLOW, NO_MATCHING_RULE, POLICY_NOT_YET_VALID,
-        POLICY_EXPIRED, REQUEST_EXPIRED, REQUEST_FROM_FUTURE, POLICY_UNVERIFIED, PRINCIPAL_UNVERIFIED, REQUEST_REPLAYED, REPLAY_GUARD_UNAVAILABLE
+        POLICY_EXPIRED, REQUEST_EXPIRED, REQUEST_FROM_FUTURE, POLICY_UNVERIFIED, PRINCIPAL_UNVERIFIED
     }
 
     public record AuthorizationRequest(Identifier requestId, Identifier principalId,
@@ -106,12 +106,6 @@ public final class Arbiter {
         boolean isAuthenticated(Identifier principalId, PrincipalType principalType);
     }
 
-    /** Must atomically claim a request ID and retain it until expiry; persistent adapters are required in production. */
-    @FunctionalInterface
-    public interface RequestReplayGuard {
-        boolean claimOnce(Identifier requestId, Instant expiresAt);
-    }
-
     public record Decision(Identifier requestId, Identifier policyId, SchemaVersion policyVersion,
                            Instant evaluatedAt, boolean allowed, Reason reason,
                            ContentDigest policyFingerprint) {
@@ -123,11 +117,9 @@ public final class Arbiter {
     }
 
     public static Decision evaluate(AuthorizationRequest request, Policy policy, Instant now,
-                                    PolicyVerifier policyVerifier, PrincipalVerifier principalVerifier,
-                                    RequestReplayGuard replayGuard) {
+                                    PolicyVerifier policyVerifier, PrincipalVerifier principalVerifier) {
         Objects.requireNonNull(request); Objects.requireNonNull(policy); Objects.requireNonNull(now);
         Objects.requireNonNull(policyVerifier); Objects.requireNonNull(principalVerifier);
-        Objects.requireNonNull(replayGuard);
         ContentDigest fingerprint = policy.fingerprint();
         boolean trustedPolicy;
         try { trustedPolicy = policyVerifier.isTrusted(policy); }
@@ -147,14 +139,6 @@ public final class Arbiter {
             return decision(request, policy, now, false, Reason.REQUEST_FROM_FUTURE, fingerprint);
         if (!now.isBefore(request.expiresAt()))
             return decision(request, policy, now, false, Reason.REQUEST_EXPIRED, fingerprint);
-        boolean firstUse;
-        try { firstUse = replayGuard.claimOnce(request.requestId(), request.expiresAt()); }
-        catch (RuntimeException guardFailure) { firstUse = false; 
-            return decision(request, policy, now, false, Reason.REPLAY_GUARD_UNAVAILABLE, fingerprint);
-        }
-        if (!firstUse)
-            return decision(request, policy, now, false, Reason.REQUEST_REPLAYED, fingerprint);
-
         boolean matchedAllow = false;
         for (Rule rule : policy.rules()) {
             if (!rule.matches(request)) continue;
