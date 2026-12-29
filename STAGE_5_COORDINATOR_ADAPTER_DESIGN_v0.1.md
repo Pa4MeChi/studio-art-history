@@ -1,9 +1,26 @@
 # Stage 5 — local coordinator and controlled adapter design v0.1
 
-**Status:** Kotlin/JVM coordinator, Ed25519 request-bound approval verification, root-signed trust-manifest/signer-registry contracts, mandatory LAD capability gate, file-backed replay/audit adapters and pinned HTTPS transport are implemented and JVM contract-tested. Stage 5 remains in progress: production root/key custody and rollback-resistant state, production ledger qualification/rotation, hard cancellation for blocked writes, OS-level egress enforcement, and platform-specific qualification remain unresolved. The external adapter is disabled by default.  
+**Status (current as of 2026-12-29):** Kotlin/JVM coordinator, request-bound Ed25519 approval verification, root-signed trust-manifest/signer-registry contracts, mandatory LAD capability gate, bounded ticket/session admission, per-session sliding replay windows, transaction-only redacted audit, immutable audit segments and pinned HTTPS transport are implemented as JVM contracts. Stage 5 remains in progress: production ticket issuer/verifier and root/key custody, rollback-resistant state, transaction idempotency, production audit retention/durability, hard cancellation for blocked writes, OS-level egress enforcement, and platform-specific qualification remain unresolved. The external adapter is disabled by default.  
 **Repository:** `Pa4MeChi/studio-art-history`  
 **Parent baseline:** `construction/art-history-foundation-v0.1`  
 **Implementation branch:** `construction/stage-5-coordinator-adapter-v0.1`
+
+## Current architecture amendment — 2026-12-29
+
+This amendment supersedes conflicting replay and denial-audit statements in the original v0.1 design text below. The earlier sections are retained as design history.
+
+- The old per-request `RequestReplayGuard` path is no longer used. `Arbiter` is a pure policy evaluator; it does not store request IDs or own session replay state.
+- The old `FileReplayGuard` is now deprecated as `LegacyFileReplayGuard` and retained only for migration comparison and historical file-ledger tests. It must not be wired into Coordinator.
+- A stateless `TicketAdmissionDesk` verifies ticket claims through a mandatory verifier port, checks a process-lifetime runtime epoch, audience, purpose, scope and validity, and applies fixed-memory ingress throttling before verification. It creates no rejected-ticket records.
+- A fresh 128-bit runtime epoch is generated per receiving-process lifetime. A trusted ticket issuer must sign tickets bound to the current epoch. Without that issuer binding, the restart-replay guarantee does not exist.
+- `EphemeralSessionRegistry` owns active sessions, bounded one-time-ticket claims and fixed-size per-session sequence windows. Sessions are process-local, expire by monotonic idle/absolute time and are not persisted. Restart ends them. Multi-process routing requires sticky routing or a separately qualified shared store.
+- Operation requests carry a 256-bit random bearer session credential and a positive sequence. Coordinator applies a fixed-memory ingress limiter before session lookup, checks subject/audience/purpose/scope, consumes the sequence, and only then invokes policy evaluation. Duplicate/stale sequence values fail closed.
+- The bearer credential must be protected in transit and at rest, excluded from logs and backups, and rotated/revoked by the runtime. The current API redacts it from `SessionView.toString()`; that is not a substitute for complete secret-handling controls.
+- Pre-authentication, rate-limited and policy-denied requests do not create per-request durable audit entries. The current audit records describe transaction start and completion/failure after policy and approval. Bounded aggregate security counters, retention and storage-full response remain open.
+- Reusing a consumed sequence is rejected. This is replay prevention, not exactly-once transaction processing. Side-effecting operations require bounded idempotency/status reconciliation for lost responses.
+- LAD remains the platform/runtime capability-evidence gate. It is not the ticket issuer, ticket validator or session manager.
+
+The RFC 4303 sliding anti-replay bitmap is the algorithmic precedent for fixed-width per-session sequence tracking. It is not a ready-made application session protocol; The Studio supplies the ticket claims, runtime epoch, bearer session, scope checks and transaction boundary.
 
 ## 1. Purpose
 
@@ -43,7 +60,7 @@ Authorization and human approval are separate checks:
 3. Evaluate the exact-match Stage 4 authorization rules.
 4. Determine whether the operation requires explicit approval.
 5. Verify an Ed25519 approval signature over a canonical statement bound to this exact request ID, principal, operation, action, resource, scope, policy reference, validity interval, complete bounded arguments and request-payload digest.
-6. Atomically claim the request ID to prevent replay.
+6. The receiving session manager validates and consumes the authenticated request sequence before policy evaluation.
 7. Revalidate immediately before the resource boundary performs the operation.
 
 An approval is not a general-purpose bearer capability. It cannot be transferred to a different request or reused after expiry. Missing, stale, mismatched or unverifiable approval denies execution.
@@ -115,7 +132,7 @@ Audit events should record request ID, operation ID, adapter ID, policy referenc
 
 Do not record secrets, authorization headers, raw credentials, private payloads, full user content or unrestricted process output. Redaction must occur before persistence. Audit write failure for a security-significant operation must follow an explicit fail-closed policy; it must not be silently ignored.
 
-The Stage 3 `chronicle` interface remains a contract, not a durable audit store. Stage 5 now includes a separate bounded file-backed replay ledger and redacted audit sink with inter-process locking, forced writes, tail-truncation recovery and an unkeyed SHA-256 hash chain. These are initial JVM adapters, not yet production-qualified: power-loss behaviour, filesystem/ACL differences, backup/restore, cross-process stress and platform-specific recovery remain unverified. The hash chain detects accidental corruption or reordering but does not authenticate against a malicious writer.
+The Stage 3 `chronicle` interface remains a contract, not a durable audit store. The former per-request file replay ledger is deprecated and retained only as a migration reference. Current request replay is handled by process-local per-session sequence windows. Stage 5 includes a redacted transaction audit sink and candidate immutable audit segments with inter-process locking, forced writes, tail-truncation recovery and an unkeyed SHA-256 hash chain. These are initial JVM adapters, not yet production-qualified: power-loss behaviour, filesystem/ACL differences, backup/restore, cross-process stress and platform-specific recovery remain unverified. The hash chain detects accidental corruption or reordering but does not authenticate against a malicious writer.
 
 ## 7. Required failure behaviour
 
@@ -124,7 +141,7 @@ The default outcome is denial. The coordinator must deny on:
 - unknown adapter or operation;
 - missing, invalid, expired or mismatched approval;
 - unverifiable principal or policy;
-- replayed request;
+- invalid session, duplicate/stale sequence or unavailable session gate;
 - authorization or replay-store failure;
 - unsupported platform enforcement;
 - undeclared filesystem or network access;
@@ -141,7 +158,7 @@ Tests must cover at least:
 - exact resource/scope substitution;
 - default-deny and explicit-deny precedence;
 - approval binding, expiry, mismatch and replay;
-- durable replay across restart, concurrent claims, expired-entry compaction, torn-tail recovery and corruption fail-closed behaviour;
+- runtime-epoch mismatch/restart behaviour, one-time ticket replay, session expiry/revocation, sequence-window replay/out-of-order/stale/forward-jump behaviour, and fixed-memory ingress under high-cardinality input;
 - redacted file-audit persistence and audit-record validation;
 - policy/principal/replay verifier exceptions;
 - adapter capability declaration and allow-list enforcement;
@@ -182,7 +199,7 @@ Stage 5 is complete only when:
 2. the coordinator and adapter contracts are independently implemented and reviewed;
 3. approval signatures are bound to the exact request; root-signed trust manifests, signer records, canonical encoding, registry acceptance and rollback-state contracts are implemented and tested; production trust-root provisioning/custody, root recovery/rotation, signer identity lifecycle and a qualified rollback-resistant state store are verified;
 4. LAD is mandatory before coordinator dispatch and its platform capability evidence is current, scoped and independently qualified for every claimed target platform;
-5. replay protection and redacted audit persistence have an accepted durability and recovery boundary; cross-process tests, permissions and torn-tail recovery pass; a non-destructive segment-rotation protocol is reviewed before any rotation implementation; retention and deletion remain separate explicit policy decisions;
+5. session replay semantics, restart/process topology and transaction idempotency are documented; redacted audit persistence has an accepted durability/recovery boundary; cross-process tests, permissions and torn-tail recovery pass; immutable segment publication is reviewed; retention and deletion remain separate explicit policy decisions;
 6. the external adapter is deny-by-default, uses reviewed fixed routes and cannot escape its enforced network boundary;
 7. cancellation/deadline behaviour is bounded, including blocked I/O and resource exhaustion;
 8. contract and integration tests pass on the reviewed commit;
