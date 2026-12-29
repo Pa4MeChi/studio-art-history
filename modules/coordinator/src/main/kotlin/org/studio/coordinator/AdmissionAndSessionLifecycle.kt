@@ -41,6 +41,7 @@ class TicketClaims(
     scopes: Set<String>,
     val issuedAt: Instant,
     val expiresAt: Instant,
+    val sessionExpiresAt: Instant,
     val singleUse: Boolean
 ) {
     val scopes: Set<String> = immutableTicketScopes(scopes)
@@ -54,6 +55,7 @@ class TicketClaims(
         require(this.scopes.isNotEmpty() && this.scopes.size <= 32)
         this.scopes.forEach { require(ADMISSION_ID.matches(it)) }
         require(expiresAt.isAfter(issuedAt))
+        require(sessionExpiresAt.isAfter(issuedAt))
     }
 }
 
@@ -154,12 +156,15 @@ class TicketAdmissionDesk(
     private val clock: Clock = Clock.systemUTC(),
     private val maxTicketBytes: Int = 4096,
     private val maxLifetime: Duration = Duration.ofMinutes(15),
+    private val maxSessionLifetime: Duration = Duration.ofHours(8),
     private val clockSkew: Duration = Duration.ofSeconds(30)
 ) {
     init {
         require(expectedRuntimeEpoch.matches(Regex("[A-Za-z0-9_-]{22}")))
         require(maxTicketBytes in 1..65_536)
         require(!maxLifetime.isNegative && !maxLifetime.isZero && maxLifetime <= Duration.ofDays(7))
+        require(!maxSessionLifetime.isNegative && !maxSessionLifetime.isZero &&
+            maxSessionLifetime <= Duration.ofDays(30))
         require(!clockSkew.isNegative && clockSkew <= Duration.ofMinutes(2))
     }
 
@@ -189,9 +194,13 @@ class TicketAdmissionDesk(
         if (claims.issuedAt.isAfter(now.plus(clockSkew))) {
             return TicketAdmissionResult(TicketAdmissionCode.NOT_YET_VALID)
         }
-        if (!claims.expiresAt.isAfter(now)) return TicketAdmissionResult(TicketAdmissionCode.EXPIRED)
+        if (!claims.expiresAt.isAfter(now) || !claims.sessionExpiresAt.isAfter(now)) {
+            return TicketAdmissionResult(TicketAdmissionCode.EXPIRED)
+        }
         val lifetime = Duration.between(claims.issuedAt, claims.expiresAt)
-        if (lifetime.isNegative || lifetime.isZero || lifetime > maxLifetime) {
+        val sessionLifetime = Duration.between(claims.issuedAt, claims.sessionExpiresAt)
+        if (lifetime.isNegative || lifetime.isZero || lifetime > maxLifetime ||
+            sessionLifetime.isNegative || sessionLifetime.isZero || sessionLifetime > maxSessionLifetime) {
             return TicketAdmissionResult(TicketAdmissionCode.INVALID)
         }
         // Deliberately stateless: replay/session state belongs to the receiving runtime's session manager.
@@ -344,7 +353,9 @@ class EphemeralSessionRegistry(
     fun open(admission: VerifiedAdmission): SessionOpenResult {
         val wallNow = clock.instant()
         val claims = admission.claims
-        if (!claims.expiresAt.isAfter(wallNow)) return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)
+        if (!claims.expiresAt.isAfter(wallNow) || !claims.sessionExpiresAt.isAfter(wallNow)) {
+            return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)
+        }
         val now = nanoTime()
         synchronized(lock) {
             reapLocked(now)
@@ -359,8 +370,8 @@ class EphemeralSessionRegistry(
                     SingleUseClaim.EXPIRED -> return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)
                 }
             }
-            val ticketRemaining = Duration.between(wallNow, claims.expiresAt).toNanos()
-            val life = minOf(absoluteNanos, ticketRemaining)
+            val sessionRemaining = Duration.between(wallNow, claims.sessionExpiresAt).toNanos()
+            val life = minOf(absoluteNanos, sessionRemaining)
             if (life <= 0L) return SessionOpenResult(SessionOpenCode.EXPIRED_ADMISSION)
             var id: String
             do {

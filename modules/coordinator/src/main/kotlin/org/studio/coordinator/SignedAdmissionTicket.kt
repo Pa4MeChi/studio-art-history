@@ -39,6 +39,7 @@ object AdmissionTicketCodec {
             scopes.forEach { writeString(out, it) }
             writeInstant(out, claims.issuedAt)
             writeInstant(out, claims.expiresAt)
+            writeInstant(out, claims.sessionExpiresAt)
             out.writeBoolean(claims.singleUse)
         }
         return bytes.toByteArray().also {
@@ -70,11 +71,12 @@ object AdmissionTicketCodec {
         }
         val issuedAt = readInstant(input)
         val expiresAt = readInstant(input)
+        val sessionExpiresAt = readInstant(input)
         val singleUse = input.readBoolean()
         require(input.available() == 0) { "Trailing admission ticket bytes" }
         val claims = TicketClaims(
             ticketId, issuerId, subjectId, runtimeEpoch, audience, purpose,
-            scopes, issuedAt, expiresAt, singleUse
+            scopes, issuedAt, expiresAt, sessionExpiresAt, singleUse
         )
         require(bytes.contentEquals(encode(claims))) { "Non-canonical admission ticket" }
         return claims

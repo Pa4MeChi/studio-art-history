@@ -51,7 +51,7 @@ fun runTrustManifestContractTests() {
     val ticketClaims = TicketClaims(
         "admission-ticket-01", ticketKeyId, "researcher", runtimeEpoch,
         "studio-runtime", "session-open", setOf("lesson.read"),
-        now.minusSeconds(1), now.plusSeconds(120), true
+        now.minusSeconds(1), now.plusSeconds(120), now.plusSeconds(3600), true
     )
     val signedTicket = SignedAdmissionTicketSigner.issue(ticketClaims, ticketKeyId, ticketIssuer.private)
     val ticketVerifier = ManifestBackedAdmissionTicketVerifier { firstRegistry }
