@@ -139,8 +139,11 @@ fun main(args: Array<String>) {
         sessionGate, approval, audit, capabilityGate, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
-    check(events.last().phase == "DENIED")
-    check(events.last().outcome == "DENIED_AUTHORIZATION")
+    check(events.size == 2) // Policy denials do not create per-request durable audit entries.
+    repeat(10_000) { i ->
+        check(denyCoordinator.execute(request("policy-denied-$i")).code == ResultCode.DENIED_AUTHORIZATION)
+    }
+    check(events.size == 2)
     check(calls.get() == 1)
 
     val capabilityDenied = Coordinator(
@@ -162,6 +165,9 @@ fun main(args: Array<String>) {
         AuditSink { unauthenticatedEvents.add(it); true }, capabilityGate, clock
     )
     check(invalidSessionCoordinator.execute(request("req-invalid-session")).code == ResultCode.DENIED_SESSION)
+    repeat(10_000) { i ->
+        check(invalidSessionCoordinator.execute(request("invalid-session-$i")).code == ResultCode.DENIED_SESSION)
+    }
     check(unauthenticatedEvents.isEmpty())
 
     val failedAuditCoordinator = Coordinator(
