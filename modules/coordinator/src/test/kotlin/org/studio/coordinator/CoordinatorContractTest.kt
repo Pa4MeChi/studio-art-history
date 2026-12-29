@@ -135,7 +135,7 @@ fun main(args: Array<String>) {
     val denyCoordinator = Coordinator(
         listOf(operation), listOf(external),
         AuthorizationGate { _, _ -> AuthorizationOutcome(false, "p", "EXPLICIT_DENY") },
-        approval, audit, capabilityGate, clock
+        sessionGate, approval, audit, capabilityGate, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
     check(events.last().phase == "DENIED")

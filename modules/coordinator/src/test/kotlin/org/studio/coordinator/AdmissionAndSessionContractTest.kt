@@ -63,7 +63,7 @@ fun runAdmissionAndSessionContractTests() {
     // A flood of unique invalid tickets creates no per-ticket rejection, replay or session state.
     val floodWindow = SingleUseTicketWindow(8, ByteArray(32) { 7 })
     var checks = 0
-    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, clock)
+    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, runtimeEpoch, clock)
     val nano = TestNanoClock()
     val floodRegistry = EphemeralSessionRegistry(
         4, Duration.ofSeconds(30), Duration.ofMinutes(2), clock, nano::now,
