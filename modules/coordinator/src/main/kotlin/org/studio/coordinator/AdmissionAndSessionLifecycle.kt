@@ -196,7 +196,7 @@ class TicketAdmissionDesk(
 
 enum class SessionOpenCode { OPENED, EXPIRED_ADMISSION, CAPACITY_REACHED, REPLAYED_TICKET, REPLAY_CAPACITY, REPLAY_PROTECTION_UNAVAILABLE }
 
-data class SessionView(
+class SessionView internal constructor(
     val sessionId: String,
     val subjectId: String,
     val issuerId: String,
@@ -205,7 +205,13 @@ data class SessionView(
     val scopes: Set<String>,
     val createdAt: Instant,
     val absoluteExpiresAt: Instant
-)
+) {
+    /** The session ID is a bearer credential and must not leak through ordinary logging. */
+    override fun toString(): String =
+        "SessionView(subjectId=$subjectId, issuerId=$issuerId, audience=$audience, " +
+            "purpose=$purpose, scopes=$scopes, createdAt=$createdAt, " +
+            "absoluteExpiresAt=$absoluteExpiresAt, sessionCredential=[REDACTED])"
+}
 
 data class SessionOpenResult(val code: SessionOpenCode, val session: SessionView? = null) {
     init { require((code == SessionOpenCode.OPENED) == (session != null)) }
