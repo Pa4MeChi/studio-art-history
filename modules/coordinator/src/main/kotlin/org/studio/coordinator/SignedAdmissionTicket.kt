@@ -162,6 +162,7 @@ class SignedAdmissionTicketVerifier(trustedKeys: Map<String, PublicKey>) : Ticke
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     override fun verify(ticketBytes: ByteArray, now: Instant): TicketClaims? {
         val keyId = AdmissionTicketCodec.keyIdFromReference(ticketBytes) ?: return null
         val key = keys[keyId] ?: return null
@@ -172,7 +173,10 @@ class SignedAdmissionTicketVerifier(trustedKeys: Map<String, PublicKey>) : Ticke
             val decoder = Base64.getUrlDecoder()
             val payload = decoder.decode(parts[1])
             val signatureBytes = decoder.decode(parts[2])
-            if (signatureBytes.size != 64) return null
+            val encoder = Base64.getUrlEncoder().withoutPadding()
+            if (encoder.encodeToString(payload) != parts[1] ||
+                encoder.encodeToString(signatureBytes) != parts[2] ||
+                signatureBytes.size != 64) return null
             val claims = AdmissionTicketCodec.decode(payload)
             if (claims.issuerId != keyId) return null
             val verifier = Signature.getInstance("Ed25519")
