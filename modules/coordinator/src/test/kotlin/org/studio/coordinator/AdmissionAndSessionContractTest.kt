@@ -211,7 +211,7 @@ fun runAdmissionAndSessionContractTests() {
     check(shiftWindow.claim(64L) == SequenceClaim.ACCEPTED)
     check(shiftWindow.claim(65L) == SequenceClaim.ACCEPTED)
     check(shiftWindow.claim(2L) == SequenceClaim.ACCEPTED)
-    check(shiftWindow.claim(1L) == SequenceClaim.TOO_OLD)
+    check(shiftWindow.claim(1L) == SequenceClaim.REPLAY)
 
     val expiryWindow = SingleUseTicketWindow(1, ByteArray(32) { 9 })
     check(expiryWindow.claim("issuer-1", "short", now.plusSeconds(5), now) == SingleUseClaim.CLAIMED)
