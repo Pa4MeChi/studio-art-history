@@ -81,7 +81,8 @@ class ApprovalStatement(
             arguments == other.arguments &&
             MessageDigest.isEqual(payloadDigest, other.payloadDigest)
 
-    override fun hashCode(): Int = 31 * requestId.hashCode() + payloadDigest.contentHashCode()
+    override fun hashCode(): Int = 31 * (31 * requestId.hashCode() + sessionSequence.hashCode()) +
+        31 * sessionBindingDigest.contentHashCode() + payloadDigest.contentHashCode()
 
     companion object {
         fun fromRequest(
