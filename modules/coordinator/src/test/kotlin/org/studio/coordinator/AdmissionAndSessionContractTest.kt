@@ -15,10 +15,15 @@ private class TestNanoClock {
 fun runAdmissionAndSessionContractTests() {
     val now = Instant.parse("2026-12-29T12:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
+    val generatedEpochA = RuntimeEpoch.generate()
+    val generatedEpochB = RuntimeEpoch.generate()
+    check(generatedEpochA.value.matches(Regex("[A-Za-z0-9_-]{22}")))
+    check(generatedEpochA.value != generatedEpochB.value)
     val runtimeEpoch = "AAAAAAAAAAAAAAAAAAAAAA"
     val claims = HashMap<String, TicketClaims>()
     val verifier = TicketVerifier { bytes, _ -> claims[bytes.decodeToString()] }
-    val desk = TicketAdmissionDesk(verifier, runtimeEpoch, clock)
+    val ingressLimiter = BoundedIngressLimiter(20_000.0, 1.0, 20_000.0, 1.0, 16)
+    val desk = TicketAdmissionDesk(verifier, runtimeEpoch, ingressLimiter, clock)
 
     fun addTicket(id: String, singleUse: Boolean = true, audience: String = "studio-runtime",
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
@@ -27,7 +32,7 @@ fun runAdmissionAndSessionContractTests() {
             scopes, issued, expiry, singleUse)
     }
     fun admit(id: String) =
-        desk.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read")
+        desk.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read", "trusted-test-ingress")
 
     addTicket("one")
     check(admit("one").code == TicketAdmissionCode.ACCEPTED)
@@ -55,7 +60,8 @@ fun runAdmissionAndSessionContractTests() {
     val future = TicketAdmissionDesk(
         TicketVerifier { _, _ -> TicketClaims("future", "issuer-1", "artist-1",
             runtimeEpoch, "studio-runtime", "lesson-entry", setOf("lesson.read"), now.plusSeconds(60),
-            now.plusSeconds(120), false) }, runtimeEpoch, clock
+            now.plusSeconds(120), false) }, runtimeEpoch,
+        BoundedIngressLimiter(10.0, 1.0, 10.0, 1.0, 8), clock
     )
     check(future.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
         "lesson.read").code == TicketAdmissionCode.NOT_YET_VALID)
@@ -63,7 +69,8 @@ fun runAdmissionAndSessionContractTests() {
     // A flood of unique invalid tickets creates no per-ticket rejection, replay or session state.
     val floodWindow = SingleUseTicketWindow(8, ByteArray(32) { 7 })
     var checks = 0
-    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, runtimeEpoch, clock)
+    val invalidDesk = TicketAdmissionDesk(TicketVerifier { _, _ -> checks++; null }, runtimeEpoch,
+        BoundedIngressLimiter(20_000.0, 1.0, 20_000.0, 1.0, 16), clock)
     val nano = TestNanoClock()
     val floodRegistry = EphemeralSessionRegistry(
         4, Duration.ofSeconds(30), Duration.ofMinutes(2), clock, nano::now,
@@ -71,7 +78,7 @@ fun runAdmissionAndSessionContractTests() {
     )
     repeat(10_000) { i ->
         val rejected = invalidDesk.admit(AdmissionTicket("invalid-$i".toByteArray()),
-            "studio-runtime", "lesson-entry", "lesson.read")
+            "studio-runtime", "lesson-entry", "lesson.read", "untrusted-source-$i")
         check(rejected.code == TicketAdmissionCode.INVALID)
     }
     check(checks == 10_000)
@@ -130,6 +137,7 @@ fun runAdmissionAndSessionContractTests() {
     check(opened.code == SessionOpenCode.OPENED)
     val session = opened.session!!
     check(registry.activeCount() == 1)
+    check(!session.toString().contains(session.sessionId)) // Bearer credential must not leak via toString/logging.
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read") != null)
     check(registry.validate(session.sessionId, "other-runtime", "lesson-entry", "lesson.read") == null)
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
@@ -198,11 +206,33 @@ fun runAdmissionAndSessionContractTests() {
     check(staleSequence.claim(65L) == SequenceClaim.ACCEPTED)
     check(staleSequence.claim(1L) == SequenceClaim.TOO_OLD)
 
+    val shiftWindow = SlidingSequenceWindow(width = 128, maxForwardJump = 1000L)
+    check(shiftWindow.claim(1L) == SequenceClaim.ACCEPTED)
+    check(shiftWindow.claim(64L) == SequenceClaim.ACCEPTED)
+    check(shiftWindow.claim(65L) == SequenceClaim.ACCEPTED)
+    check(shiftWindow.claim(2L) == SequenceClaim.ACCEPTED)
+    check(shiftWindow.claim(1L) == SequenceClaim.TOO_OLD)
+
     val expiryWindow = SingleUseTicketWindow(1, ByteArray(32) { 9 })
     check(expiryWindow.claim("issuer-1", "short", now.plusSeconds(5), now) == SingleUseClaim.CLAIMED)
     check(expiryWindow.size(now.plusSeconds(5)) == 0)
     check(expiryWindow.claim("issuer-1", "short", now.plusSeconds(5), now.plusSeconds(5)) ==
         SingleUseClaim.EXPIRED)
+
+    var verifiedCount = 0
+    val tightDesk = TicketAdmissionDesk(
+        TicketVerifier { _, _ ->
+            verifiedCount++
+            TicketClaims("limited", "issuer-1", "artist-1", runtimeEpoch, "studio-runtime",
+                "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), false)
+        },
+        runtimeEpoch, BoundedIngressLimiter(1.0, 1.0, 1.0, 1.0, 4), clock
+    )
+    check(tightDesk.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
+        "lesson.read", "trusted-source").code == TicketAdmissionCode.ACCEPTED)
+    check(tightDesk.admit(AdmissionTicket(byteArrayOf(2)), "studio-runtime", "lesson-entry",
+        "lesson.read", "different-source").code == TicketAdmissionCode.RATE_LIMITED)
+    check(verifiedCount == 1)
 
     println("ticket admission, bounded ingress and ephemeral session contracts: PASS")
 }

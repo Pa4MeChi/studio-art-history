@@ -54,9 +54,10 @@ fun main(args: Array<String>) {
     val claims = TicketClaims("coordinator-session-ticket", "test-issuer", "researcher",
         runtimeEpoch, "studio-runtime", "operation-request", setOf("read"),
         now.minusSeconds(1), now.plusSeconds(600), false)
-    val desk = TicketAdmissionDesk(TicketVerifier { _, _ -> claims }, runtimeEpoch, clock)
+    val coordinatorIngress = BoundedIngressLimiter(100.0, 10.0, 100.0, 10.0, 16)
+    val desk = TicketAdmissionDesk(TicketVerifier { _, _ -> claims }, runtimeEpoch, coordinatorIngress, clock)
     val admitted = desk.admit(AdmissionTicket(byteArrayOf(1)),
-        "studio-runtime", "operation-request", "read")
+        "studio-runtime", "operation-request", "read", "coordinator-test")
     check(admitted.code == TicketAdmissionCode.ACCEPTED)
     val sessions = EphemeralSessionRegistry(8, Duration.ofMinutes(2), Duration.ofMinutes(10), clock)
     val session = sessions.open(admitted.admission!!).session!!
