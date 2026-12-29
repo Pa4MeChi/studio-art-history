@@ -13,7 +13,7 @@ import java.util.Base64
 import java.util.Collections
 import java.util.TreeMap
 
-private const val APPROVAL_DOMAIN = "studio.approval.statement.v1"
+private const val APPROVAL_DOMAIN = "studio.approval.statement.v2"
 private const val MAX_APPROVAL_REFERENCE_CHARS = 8192
 private const val MAX_APPROVAL_PAYLOAD_BYTES = 4096
 private const val MAX_APPROVAL_SIGNATURE_BYTES = 128
@@ -35,6 +35,8 @@ class ApprovalStatement(
     val resourceId: String,
     val resourceType: String,
     val scope: String,
+    val sessionSequence: Long,
+    sessionBindingSha256: ByteArray,
     val issuedAt: Instant,
     val expiresAt: Instant,
     val policyReference: String,
@@ -42,6 +44,8 @@ class ApprovalStatement(
     payloadSha256: ByteArray
 ) {
     val arguments: Map<String, String> = Collections.unmodifiableMap(TreeMap(arguments))
+    private val sessionBindingDigest = sessionBindingSha256.clone()
+    val sessionBindingSha256: ByteArray get() = sessionBindingDigest.clone()
     private val payloadDigest = payloadSha256.clone()
     val payloadSha256: ByteArray get() = payloadDigest.clone()
 
@@ -50,6 +54,8 @@ class ApprovalStatement(
         require(operationId.isNotBlank() && actionId.isNotBlank())
         require(resourceId.isNotBlank() && resourceType.isNotBlank())
         require(scope.isNotBlank() && policyReference.isNotBlank())
+        require(sessionSequence > 0L)
+        require(sessionBindingDigest.size == 32)
         require(expiresAt.isAfter(issuedAt))
         require(arguments.size <= MAX_APPROVAL_ARGUMENTS)
         require(arguments.keys.all { it.isNotBlank() && it.length <= 64 })
@@ -67,6 +73,8 @@ class ApprovalStatement(
             resourceId == other.resourceId &&
             resourceType == other.resourceType &&
             scope == other.scope &&
+            sessionSequence == other.sessionSequence &&
+            MessageDigest.isEqual(sessionBindingDigest, other.sessionBindingDigest) &&
             issuedAt == other.issuedAt &&
             expiresAt == other.expiresAt &&
             policyReference == other.policyReference &&
@@ -81,12 +89,14 @@ class ApprovalStatement(
             policyReference: String
         ): ApprovalStatement {
             val payloadDigest = MessageDigest.getInstance("SHA-256").digest(request.payload())
+            val sessionBinding = MessageDigest.getInstance("SHA-256")
+                .digest(request.sessionCredential().toByteArray(StandardCharsets.US_ASCII))
             return ApprovalStatement(
                 request.requestId, request.principalId, request.principalKind,
                 request.operationId, request.actionId, request.resourceId,
-                request.resourceType, request.scope, request.issuedAt,
-                request.expiresAt, policyReference, request.arguments.toSortedMap(),
-                payloadDigest
+                request.resourceType, request.scope, request.sequence, sessionBinding,
+                request.issuedAt, request.expiresAt, policyReference,
+                request.arguments.toSortedMap(), payloadDigest
             )
         }
     }
@@ -106,6 +116,9 @@ object ApprovalStatementCodec {
             writeString(out, statement.resourceId)
             writeString(out, statement.resourceType)
             writeString(out, statement.scope)
+            out.writeLong(statement.sessionSequence)
+            out.writeInt(statement.sessionBindingSha256.size)
+            out.write(statement.sessionBindingSha256)
             writeInstant(out, statement.issuedAt)
             writeInstant(out, statement.expiresAt)
             writeString(out, statement.policyReference)
@@ -133,6 +146,11 @@ object ApprovalStatementCodec {
         val resourceId = readString(input)
         val resourceType = readString(input)
         val scope = readString(input)
+        val sessionSequence = input.readLong()
+        val sessionBindingLength = input.readInt()
+        require(sessionBindingLength == 32) { "Invalid session binding digest length" }
+        val sessionBinding = ByteArray(sessionBindingLength)
+        input.readFully(sessionBinding)
         val issuedAt = readInstant(input)
         val expiresAt = readInstant(input)
         val policyReference = readString(input)
@@ -151,8 +169,8 @@ object ApprovalStatementCodec {
         require(input.available() == 0) { "Trailing approval payload data" }
         val statement = ApprovalStatement(
             requestId, principalId, principalKind, operationId, actionId,
-            resourceId, resourceType, scope, issuedAt, expiresAt,
-            policyReference, arguments, digest
+            resourceId, resourceType, scope, sessionSequence, sessionBinding,
+            issuedAt, expiresAt, policyReference, arguments, digest
         )
         require(MessageDigest.isEqual(bytes, encode(statement))) { "Non-canonical approval statement" }
         return statement
@@ -163,7 +181,7 @@ object ApprovalStatementCodec {
         require(payload.size in 1..MAX_APPROVAL_PAYLOAD_BYTES)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
-            writeString(out, "studio.approval.signature.v1")
+            writeString(out, "studio.approval.signature.v2")
             writeString(out, keyId)
             out.writeInt(payload.size)
             out.write(payload)
