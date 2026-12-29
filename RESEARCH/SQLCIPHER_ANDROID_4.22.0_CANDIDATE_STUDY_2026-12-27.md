@@ -42,7 +42,7 @@ The v4.22.0 Android repository declares:
 
 The user's existing project baseline of API 28+ and Redmi API 29 are above the declared minimum. This is a metadata compatibility match only. It does not prove runtime compatibility on the Redmi; native loading, ABI, device implementation, WAL, Room/SQLite API and performance still require tests.
 
-The repository README describes direct SQLCipher classes, SQLiteOpenHelper, Room 2 and Room 3 integration. We should compare the direct SQLite API and Room adapter against the actual LAVA/chronicle persistence needs before choosing an abstraction.
+The repository README describes direct SQLCipher classes, SQLiteOpenHelper, Room 2 and Room 3 integration. We should compare the direct SQLite API and Room adapter against the intended local persistence and journal requirements before choosing an abstraction.
 
 ## 4. Dependency observations
 
