@@ -62,6 +62,7 @@ fun main(args: Array<String>) {
     val sessions = EphemeralSessionRegistry(8, Duration.ofMinutes(2), Duration.ofMinutes(10), clock)
     val session = sessions.open(admitted.admission!!).session!!
     val sessionGate = EphemeralSessionRequestGate(sessions, "studio-runtime", "operation-request")
+    val operationIngressLimiter = BoundedIngressLimiter(50_000.0, 1000.0, 50_000.0, 1000.0, 16)
     val requestSequence = java.util.concurrent.atomic.AtomicLong(0L)
     val calls = AtomicInteger()
     val capabilityGate = ExecutionCapabilityGate { operationId, required, _ ->
@@ -91,7 +92,7 @@ fun main(args: Array<String>) {
     val approval = ApprovalVerifier { ref, request, policyRef, _ ->
         ref == "approved-once" && request.operationId == "lookup-record" && policyRef.isNotBlank()
     }
-    val coordinator = Coordinator(listOf(operation), listOf(external), gate, sessionGate, approval, audit, capabilityGate, clock)
+    val coordinator = Coordinator(listOf(operation), listOf(external), gate, sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock)
 
     fun request(
         id: String,
@@ -136,7 +137,7 @@ fun main(args: Array<String>) {
     val denyCoordinator = Coordinator(
         listOf(operation), listOf(external),
         AuthorizationGate { _, _ -> AuthorizationOutcome(false, "p", "EXPLICIT_DENY") },
-        sessionGate, approval, audit, capabilityGate, clock
+        sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
     check(events.size == 2) // Policy denials do not create per-request durable audit entries.
@@ -147,7 +148,7 @@ fun main(args: Array<String>) {
     check(calls.get() == 1)
 
     val capabilityDenied = Coordinator(
-        listOf(operation), listOf(external), gate, sessionGate, approval, audit,
+        listOf(operation), listOf(external), gate, sessionGate, operationIngressLimiter, approval, audit,
         ExecutionCapabilityGate { _, _, _ ->
             CapabilityDecision(false, "unqualified-test-profile",
                 listOf(CapabilityFinding("coordinator.request-boundary",
@@ -161,7 +162,7 @@ fun main(args: Array<String>) {
     val unauthenticatedEvents = mutableListOf<AuditEvent>()
     val invalidSessionCoordinator = Coordinator(
         listOf(operation), listOf(external), gate,
-        SessionRequestGate { SessionRequestCode.INVALID_SESSION }, approval,
+        SessionRequestGate { SessionRequestCode.INVALID_SESSION }, operationIngressLimiter, approval,
         AuditSink { unauthenticatedEvents.add(it); true }, capabilityGate, clock
     )
     check(invalidSessionCoordinator.execute(request("req-invalid-session", sequence = 1L)).code == ResultCode.DENIED_SESSION)
@@ -170,8 +171,23 @@ fun main(args: Array<String>) {
     }
     check(unauthenticatedEvents.isEmpty())
 
+    // The operation ingress limiter runs before the session lookup and has fixed memory.
+    val sessionLookupCalls = AtomicInteger()
+    val singleAdmissionLimiter = BoundedIngressLimiter(1.0, 1.0, 1.0, 1.0, 4)
+    val ingressLimitedCoordinator = Coordinator(
+        listOf(operation), listOf(external),
+        AuthorizationGate { _, _ -> AuthorizationOutcome(false, "p", "EXPLICIT_DENY") },
+        SessionRequestGate { sessionLookupCalls.incrementAndGet(); SessionRequestCode.ACCEPTED },
+        singleAdmissionLimiter, approval, audit, capabilityGate, clock
+    )
+    check(ingressLimitedCoordinator.execute(request("ingress-first"), trustedSourceIdentity = "source-a").code ==
+        ResultCode.DENIED_AUTHORIZATION)
+    check(ingressLimitedCoordinator.execute(request("ingress-second"), trustedSourceIdentity = "source-b").code ==
+        ResultCode.DENIED_INGRESS)
+    check(sessionLookupCalls.get() == 1)
+
     val failedAuditCoordinator = Coordinator(
-        listOf(operation), listOf(external), gate, sessionGate, approval,
+        listOf(operation), listOf(external), gate, sessionGate, operationIngressLimiter, approval,
         AuditSink { false }, capabilityGate, clock
     )
     check(failedAuditCoordinator.execute(request("req-007")).code == ResultCode.DENIED_AUDIT_UNAVAILABLE)
@@ -195,7 +211,7 @@ fun main(args: Array<String>) {
         ByteArray(2048)
     }
     val boundedCoordinator = Coordinator(
-        listOf(operation), listOf(outputTooLarge), gate, sessionGate, approval, audit, capabilityGate, clock
+        listOf(operation), listOf(outputTooLarge), gate, sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock
     )
     check(boundedCoordinator.execute(request("req-009")).code == ResultCode.OUTPUT_LIMIT_EXCEEDED)
 
@@ -210,7 +226,7 @@ fun main(args: Array<String>) {
         ByteArray(0)
     }
     val disabledCoordinator = Coordinator(
-        listOf(operation), listOf(disabledExternal), gate, sessionGate, approval, audit, capabilityGate, clock
+        listOf(operation), listOf(disabledExternal), gate, sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock
     )
     check(disabledCoordinator.execute(request("req-011")).code == ResultCode.ADAPTER_FAILED)
     check(disabledTransportCalls.get() == 0)
