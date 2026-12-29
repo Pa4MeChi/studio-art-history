@@ -64,7 +64,7 @@ fun runAdmissionAndSessionContractTests() {
         BoundedIngressLimiter(10.0, 1.0, 10.0, 1.0, 8), clock
     )
     check(future.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
-        "lesson.read").code == TicketAdmissionCode.NOT_YET_VALID)
+        "lesson.read", "trusted-test-source").code == TicketAdmissionCode.NOT_YET_VALID)
 
     // A flood of unique invalid tickets creates no per-ticket rejection, replay or session state.
     val floodWindow = SingleUseTicketWindow(8, ByteArray(32) { 7 })
@@ -153,7 +153,7 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", "artist-1", 2L).code ==
         SessionRequestCode.INSUFFICIENT_SCOPE)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 2L).code ==
-        SessionRequestCode.ACCEPTED)
+        SessionRequestCode.REPLAY)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 4L).code ==
         SessionRequestCode.ACCEPTED)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 3L).code ==
