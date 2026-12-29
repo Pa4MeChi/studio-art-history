@@ -191,6 +191,7 @@ fun main(args: Array<String>) {
     runSignedApprovalVerifierContractTests()
     runTrustManifestContractTests()
     runLiaisonAssuranceDeskContractTests()
+    runAdmissionAndSessionContractTests()
     runDurableLedgerContractTests()
     runPinnedHttpsTransportContractTests()
     println("coordinator contract tests: PASS")
