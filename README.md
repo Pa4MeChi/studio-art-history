@@ -21,6 +21,10 @@ Entries are built around verifiable objects, makers, places, dates, materials an
 
 Research references identify the source and the concepts learned from it. Original implementations are written independently unless a record explicitly identifies adapted, derived, copied, incorporated or dependency material and its applicable licence and notices. See [the implementation provenance policy](RESEARCH/IMPLEMENTATION_PROVENANCE_POLICY_v0.1.md).
 
+## Stage 1–5 engineering review
+
+- [Stage 1–5 exit review and Stage 6 entry gates](RESEARCH/STAGE_1_TO_5_EXIT_REVIEW_AND_STAGE_6_ENTRY_GATES_2026-12-29.md)
+
 ## Governance and provenance
 
 - [Security policy and reporting](SECURITY.md)
