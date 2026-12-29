@@ -45,6 +45,22 @@ fun runSignedApprovalVerifierContractTests() {
         request.arguments, "different payload".toByteArray()
     )
     check(!verifier.verify(token, changedPayload, policyReference, now))
+
+    val changedSequence = OperationRequest(
+        request.requestId, request.principalId, request.principalKind,
+        request.operationId, request.actionId, request.resourceId, request.resourceType,
+        request.scope, request.sessionCredential(), request.sequence + 1L,
+        request.issuedAt, request.expiresAt, request.arguments, request.payload()
+    )
+    check(!verifier.verify(token, changedSequence, policyReference, now))
+
+    val changedSession = OperationRequest(
+        request.requestId, request.principalId, request.principalKind,
+        request.operationId, request.actionId, request.resourceId, request.resourceType,
+        request.scope, "B".repeat(43), request.sequence,
+        request.issuedAt, request.expiresAt, request.arguments, request.payload()
+    )
+    check(!verifier.verify(token, changedSession, policyReference, now))
     check(!verifier.verify(token, request, policyReference, request.expiresAt))
 
     val tamperedSignature = signature.clone().also { it[0] = (it[0].toInt() xor 1).toByte() }
@@ -57,7 +73,7 @@ fun runSignedApprovalVerifierContractTests() {
     val mutableDigest = ByteArray(32)
     val statementWithMutableDigest = ApprovalStatement(
         "r", "p", PrincipalKind.HUMAN, "o", "a", "res", "type", "read",
-        now, now.plusSeconds(5), "policy", emptyMap(), mutableDigest
+        1L, ByteArray(32), now, now.plusSeconds(5), "policy", emptyMap(), mutableDigest
     )
     mutableDigest[0] = 99
     val returnedDigest = statementWithMutableDigest.payloadSha256
