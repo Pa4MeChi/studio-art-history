@@ -346,7 +346,12 @@ class VerifiedSignerRegistry private constructor(
     private val approvalKeys: Map<String, PublicKey>,
     private val signerRecords: Map<String, TrustSignerRecord>
 ) {
-    fun approvalKey(keyId: String): PublicKey? = approvalKeys[keyId]
+    fun signingKey(keyId: String, requiredPurpose: String): PublicKey? {
+        val record = signerRecords[keyId] ?: return null
+        if (record.status != TrustSignerStatus.ACTIVE || record.purpose != requiredPurpose) return null
+        return approvalKeys[keyId]
+    }
+    fun approvalKey(keyId: String): PublicKey? = signingKey(keyId, "approval-signing")
     fun signerRecord(keyId: String): TrustSignerRecord? = signerRecords[keyId]
     fun approvalKeys(): Map<String, PublicKey> = approvalKeys
 
