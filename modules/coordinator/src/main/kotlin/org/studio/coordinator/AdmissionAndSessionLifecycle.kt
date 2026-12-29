@@ -189,6 +189,87 @@ data class SessionOpenResult(val code: SessionOpenCode, val session: SessionView
     init { require((code == SessionOpenCode.OPENED) == (session != null)) }
 }
 
+enum class SequenceClaim { ACCEPTED, INVALID, REPLAY, TOO_OLD, FORWARD_JUMP }
+
+/**
+ * Fixed-size sliding anti-replay window. Each accepted request consumes one bit;
+ * no per-request identifier or tombstone is retained. The caller must authenticate
+ * the session/request before advancing this window.
+ */
+class SlidingSequenceWindow(
+    private val width: Int = 128,
+    private val maxForwardJump: Long = 4096L
+) {
+    private val words: LongArray
+    private var initialized = false
+    private var highest = 0L
+
+    init {
+        require(width in 64..4096 && width % 64 == 0)
+        require(maxForwardJump in 1..1_000_000L)
+        words = LongArray(width / 64)
+    }
+
+    @Synchronized
+    fun claim(sequence: Long): SequenceClaim {
+        if (sequence <= 0L) return SequenceClaim.INVALID
+        if (!initialized) {
+            initialized = true
+            highest = sequence
+            words[0] = 1L
+            return SequenceClaim.ACCEPTED
+        }
+        if (sequence > highest) {
+            val advance = sequence - highest
+            if (advance > maxForwardJump) return SequenceClaim.FORWARD_JUMP
+            shiftWindow(advance)
+            highest = sequence
+            words[0] = words[0] or 1L
+            return SequenceClaim.ACCEPTED
+        }
+        val distance = highest - sequence
+        if (distance >= width.toLong()) return SequenceClaim.TOO_OLD
+        val word = (distance / 64L).toInt()
+        val mask = 1L shl (distance % 64L).toInt()
+        if ((words[word] and mask) != 0L) return SequenceClaim.REPLAY
+        words[word] = words[word] or mask
+        return SequenceClaim.ACCEPTED
+    }
+
+    /** Number of fixed replay bits, independent of the number of requests seen. */
+    fun capacityBits(): Int = width
+
+    private fun shiftWindow(advance: Long) {
+        if (advance >= width.toLong()) {
+            words.fill(0L)
+            return
+        }
+        val shift = advance.toInt()
+        val wholeWords = shift / 64
+        val remainingBits = shift % 64
+        for (destination in words.indices.reversed()) {
+            val source = destination - wholeWords
+            var moved = 0L
+            if (source >= 0) {
+                moved = words[source] shl remainingBits
+                if (remainingBits > 0 && source > 0) {
+                    moved = moved or (words[source - 1] ushr (64 - remainingBits))
+                }
+            }
+            words[destination] = moved
+        }
+    }
+}
+
+enum class SessionRequestCode {
+    ACCEPTED, INVALID_SESSION, EXPIRED, WRONG_AUDIENCE, WRONG_PURPOSE,
+    INSUFFICIENT_SCOPE, INVALID_SEQUENCE, REPLAY, TOO_OLD, FORWARD_JUMP
+}
+
+data class SessionRequestResult(val code: SessionRequestCode, val session: SessionView? = null) {
+    init { require((code == SessionRequestCode.ACCEPTED) == (session != null)) }
+}
+
 /**
  * Process-local registry of active, authenticated sessions. It has a hard capacity,
  * monotonic idle/absolute expiry, explicit close/revoke operations, and no expired
@@ -201,13 +282,16 @@ class EphemeralSessionRegistry(
     private val clock: Clock = Clock.systemUTC(),
     private val nanoTime: () -> Long = System::nanoTime,
     private val random: SecureRandom = SecureRandom(),
-    private val singleUseWindow: SingleUseTicketWindow? = null
+    private val singleUseWindow: SingleUseTicketWindow? = null,
+    private val sequenceWindowWidth: Int = 128,
+    private val maxSequenceJump: Long = 4096L
 ) {
     private data class Entry(
         val view: SessionView,
         val createdNanos: Long,
         val lifetimeNanos: Long,
-        var lastSeenNanos: Long
+        var lastSeenNanos: Long,
+        val sequenceWindow: SlidingSequenceWindow
     )
 
     private val lock = Any()
@@ -220,6 +304,8 @@ class EphemeralSessionRegistry(
         require(!idleTimeout.isNegative && !idleTimeout.isZero && idleTimeout <= Duration.ofDays(365))
         require(!absoluteLifetime.isNegative && !absoluteLifetime.isZero &&
             absoluteLifetime <= Duration.ofDays(365))
+        require(sequenceWindowWidth in 64..4096 && sequenceWindowWidth % 64 == 0)
+        require(maxSequenceJump in 1..1_000_000L)
     }
 
     fun open(admission: VerifiedAdmission): SessionOpenResult {
@@ -253,7 +339,7 @@ class EphemeralSessionRegistry(
                 id, claims.subjectId, claims.issuerId, claims.audience, claims.purpose,
                 claims.scopes, wallNow, wallNow.plusNanos(life)
             )
-            active[id] = Entry(view, now, life, now)
+            active[id] = Entry(view, now, life, now, SlidingSequenceWindow(sequenceWindowWidth, maxSequenceJump))
             return SessionOpenResult(SessionOpenCode.OPENED, view)
         }
     }
@@ -271,6 +357,47 @@ class EphemeralSessionRegistry(
             if (view.audience != audience || view.purpose != purpose || requiredScope !in view.scopes) return null
             entry.lastSeenNanos = now
             return view
+        }
+    }
+
+
+    /**
+     * Validates a session-bound request sequence. Call only after authenticating the
+     * session/request envelope. Accepted requests advance a fixed per-session bitmap;
+     * duplicates and stale sequences do not refresh the session's idle lifetime.
+     */
+    fun validateRequest(
+        sessionId: String,
+        audience: String,
+        purpose: String,
+        requiredScope: String,
+        sequence: Long
+    ): SessionRequestResult {
+        if (!SESSION_ID.matches(sessionId)) return SessionRequestResult(SessionRequestCode.INVALID_SESSION)
+        val now = nanoTime()
+        synchronized(lock) {
+            val entry = active[sessionId]
+                ?: return SessionRequestResult(SessionRequestCode.INVALID_SESSION)
+            if (expired(entry, now)) {
+                active.remove(sessionId)
+                return SessionRequestResult(SessionRequestCode.EXPIRED)
+            }
+            val view = entry.view
+            if (view.audience != audience) return SessionRequestResult(SessionRequestCode.WRONG_AUDIENCE)
+            if (view.purpose != purpose) return SessionRequestResult(SessionRequestCode.WRONG_PURPOSE)
+            if (requiredScope !in view.scopes) return SessionRequestResult(SessionRequestCode.INSUFFICIENT_SCOPE)
+            val claim = entry.sequenceWindow.claim(sequence)
+            val code = when (claim) {
+                SequenceClaim.ACCEPTED -> {
+                    entry.lastSeenNanos = now
+                    SessionRequestCode.ACCEPTED
+                }
+                SequenceClaim.INVALID -> SessionRequestCode.INVALID_SEQUENCE
+                SequenceClaim.REPLAY -> SessionRequestCode.REPLAY
+                SequenceClaim.TOO_OLD -> SessionRequestCode.TOO_OLD
+                SequenceClaim.FORWARD_JUMP -> SessionRequestCode.FORWARD_JUMP
+            }
+            return SessionRequestResult(code, if (code == SessionRequestCode.ACCEPTED) view else null)
         }
     }
 

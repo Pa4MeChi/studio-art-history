@@ -128,6 +128,29 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validate(session.sessionId, "other-runtime", "lesson-entry", "lesson.read") == null)
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
 
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+        SessionRequestCode.ACCEPTED)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+        SessionRequestCode.REPLAY)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", 2L).code ==
+        SessionRequestCode.INSUFFICIENT_SCOPE)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 2L).code ==
+        SessionRequestCode.ACCEPTED)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 4L).code ==
+        SessionRequestCode.ACCEPTED)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 3L).code ==
+        SessionRequestCode.ACCEPTED) // Out-of-order delivery inside the window.
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 3L).code ==
+        SessionRequestCode.REPLAY)
+    repeat(5L..10_000L) { sequence ->
+        check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry",
+            "lesson.read", sequence).code == SessionRequestCode.ACCEPTED)
+    }
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 10_000L).code ==
+        SessionRequestCode.REPLAY)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+        SessionRequestCode.TOO_OLD)
+
     addTicket("session-b", singleUse = false)
     val b = admit("session-b")
     check(registry.open(b.admission!!).code == SessionOpenCode.CAPACITY_REACHED)
@@ -150,6 +173,15 @@ fun runAdmissionAndSessionContractTests() {
     check(limiter.stateSlotCount() == 16)
     check(!limiter.allow("", 100L))
     check(!limiter.allow("x".repeat(129), 100L))
+
+    val boundedSequence = SlidingSequenceWindow(width = 64, maxForwardJump = 10)
+    check(boundedSequence.claim(1L) == SequenceClaim.ACCEPTED)
+    check(boundedSequence.claim(100L) == SequenceClaim.FORWARD_JUMP)
+    check(boundedSequence.claim(2L) == SequenceClaim.ACCEPTED)
+    check(boundedSequence.claim(1L) == SequenceClaim.ACCEPTED)
+    check(boundedSequence.claim(1L) == SequenceClaim.REPLAY)
+    check(boundedSequence.claim(0L) == SequenceClaim.INVALID)
+    check(boundedSequence.capacityBits() == 64)
 
     val expiryWindow = SingleUseTicketWindow(1, ByteArray(32) { 9 })
     check(expiryWindow.claim("issuer-1", "short", now.plusSeconds(5), now) == SingleUseClaim.CLAIMED)

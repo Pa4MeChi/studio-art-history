@@ -17,8 +17,8 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
 - Stateless ticket-admission contract and process-local ephemeral active-session registry; rejected tickets create no per-ticket state. The ticket desk performs no replay bookkeeping.
-- Fixed-memory ingress token bucket and bounded single-use ticket replay window owned by the receiving session manager; capacity exhaustion fails closed without evicting live replay claims or active sessions.
-- Kotlin/JVM contract tests, including a 10,000-unique-invalid-ticket state-growth regression.
+- Fixed-memory ingress token bucket, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap; replay state expires with its active session rather than accumulating one permanent record per request.
+- Kotlin/JVM contract tests, including a 10,000-unique-invalid-ticket state-growth regression and 10,000 sequential requests tracked by a fixed per-session replay bitmap.
 
 ## Security limits
 

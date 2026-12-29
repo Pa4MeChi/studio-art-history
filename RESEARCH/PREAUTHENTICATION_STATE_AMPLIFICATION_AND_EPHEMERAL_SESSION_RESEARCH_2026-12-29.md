@@ -1,13 +1,13 @@
-# Pre-authentication State Amplification and Ephemeral Session Research
+# Replay Ledger Accumulation and Bounded Session Research
 
 **Research snapshot:** 2026-12-29  
 **Repository context:** Stage 5 research and candidate implementation; this document is not a production security certification.
 
 ## 1. Problem name
 
-The longstanding failure mode is provisionally named **Pre-Authentication State Amplification (PASA)**. Its concrete symptom is **unbounded rejection-state accumulation**.
+The longstanding failure mode in the current Stage 5 implementation is provisionally named **Replay Ledger Accumulation (RLA)**: a per-request replay ledger grows because expired records are ignored logically but retained physically. A related, broader class is **Pre-Authentication State Amplification (PASA)**, where untrusted requests allocate state before authentication. PASA is a useful security-search term, but it is not the exact ordering of the current Stage 5 replay guard.
 
-A request that has not yet established a trusted identity or valid authority can cause a durable or long-lived state allocation keyed by attacker-controlled input. The request may ultimately be rejected, but the allocation remains. With high-cardinality inputs, memory, disk, index, log or revocation state grows with the number of rejected attempts rather than with the number of legitimate active sessions.
+In RLA, each authenticated request ID is appended to a durable replay ledger and kept after its expiry; expired entries are ignored during validation but not physically removed. In PASA, an unauthenticated or unverified request can cause allocation before trust is established. Both can make retained state grow with request volume instead of with the number of legitimate active sessions, but they have different trust-ordering and threat models.
 
 This is not simply “session management”. It combines:
 - untrusted-input admission and validation ordering;
@@ -17,15 +17,27 @@ This is not simply “session management”. It combines:
 - deliberate retention of only consequential security/audit events.
 
 Related search vocabulary:
-- pre-authentication state allocation / pre-auth state DoS;
+- replay ledger accumulation / expired replay-record retention / linear replay lookup;\n- per-session sequence-number anti-replay window / sliding bitmap;
 - unbounded attacker-controlled cache key / cache cardinality exhaustion;
 - unbounded denylist or revocation-list growth;
 - negative-cache poisoning (related, but not an exact synonym);
 - invalid-token flood / authentication middleware memory exhaustion;
 - bounded replay cache / nonce window / replay-state capacity;
-- session-store TTL, max entries, expiry sweep and admission control.
+- session-store TTL, max entries, expiry sweep and admission control;\n- per-session replay windows, monotonic request sequence numbers and bitmap anti-replay.
 
-## 2. Public precedents found
+## 2. Current Stage 5 root cause found
+
+The inspected Stage 5 code contains a direct instance of RLA:
+
+- `modules/coordinator/src/main/kotlin/org/studio/coordinator/DurableLedger.kt`: `FileReplayGuard.claimOnce` reads and decodes every stored record on each claim, ignores records whose expiry has passed, but explicitly never compacts them. Every new accepted request ID is appended and forced to disk.
+- `modules/coordinator/src/main/java/org/studio/arbiter/Arbiter.java`: `Arbiter.evaluate` calls `replayGuard.claimOnce` after policy and principal verification and request-time checks, but before evaluating whether any policy rule allows the requested action. Consequently, a validly authenticated request that is ultimately denied by policy can still consume a replay-ledger record.
+- `DurableRecordFile` imposes a 16 MiB file ceiling and fails closed at capacity. That bounds disk use but turns growth into eventual admission failure; it does not provide retention or efficient replay lookup.
+
+Therefore, the current Stage 5 replay ledger is **not** a blacklist of every invalid or unauthenticated ticket. It is a durable per-request replay guard. The important growth driver is authenticated request volume, including policy-denied requests, while expired records remain physically present. Its lookup cost also grows with the historical record count.
+
+This source inspection narrows the user's old problem more accurately than the broader PASA label. The new admission/session prototype does not yet replace this existing `FileReplayGuard`; integration requires adding a session-bound sequence to the request contract and making the session manager the replay authority.
+
+## 3. Public precedents found
 
 The search did not find one established project that implements the whole proposed combination. It did find close precedents for individual failure modes and mechanisms.
 
@@ -108,7 +120,7 @@ The search did not find one established project that implements the whole propos
 
 **Lesson:** replay state must only be created after authenticating the message. When capacity is full, silently evicting still-valid replay records can reopen replay; reject or deliberately narrow the acceptance window instead.
 
-## 3. Comparison and gap
+## 4. Comparison and gap
 
 **Role boundary inside this repository:** the existing Stage 5 class named `LiaisonAssuranceDesk` currently evaluates platform/runtime capability evidence before coordinator dispatch. The new `TicketAdmissionDesk` is deliberately separate and validates a presented ticket. We have not silently combined those distinct jobs or changed the existing LAD contract. A later architecture review must decide whether the ticket desk is a separate ingress component or whether LAD's name/responsibilities should be revised.
 
@@ -134,32 +146,32 @@ The search did **not** identify a single inspected, maintained, cross-platform K
 
 This is a scoped research finding, not proof that no such implementation exists anywhere. The search criteria above should remain part of future review.
 
-## 4. Independently authored candidate
+## 5. Independently authored candidate
 
 The current prototype is in `modules/coordinator/src/main/kotlin/org/studio/coordinator/AdmissionAndSessionLifecycle.kt`.
 
 Its responsibilities are deliberately separated:
 
-1. **TicketAdmissionDesk:** delegates cryptographic verification to a mandatory verifier port, then checks audience, purpose, scope and validity interval. It does not persist rejected tickets.
+1. **TicketAdmissionDesk:** delegates cryptographic verification to a mandatory verifier port, then checks audience, purpose, scope and validity interval. It is stateless and does not persist rejected tickets or replay claims.
 2. **SingleUseTicketWindow:** owned by the receiving runtime's session manager, it stores only authenticated single-use ticket identifiers, hashed with a per-process HMAC key, until their signed expiry. It has a fixed capacity and rejects new claims when full. The ticket desk itself does not claim or retain replay state.
 3. **EphemeralSessionRegistry:** stores only admitted active sessions and owns the one-time replay window. It checks active-session capacity before consuming a ticket, then claims a verified one-time ticket and creates the session. Idle and absolute expiry use a monotonic clock. Expired entries are removed. At capacity it refuses a new session instead of evicting a live one.
-4. **BoundedIngressLimiter:** uses one global token bucket and a fixed array of keyed-hash source buckets. It retains no per-source map; hash collisions share a conservative budget.
+4. **SlidingSequenceWindow:** accepts strictly increasing or bounded out-of-order sequence values once per active session using a fixed bitmap. Duplicate, stale and implausibly large forward-jump values are rejected without allocating per-request records. The sender must authenticate the session/request envelope before this window is advanced.\n5. **BoundedIngressLimiter:** uses one global token bucket and a fixed array of keyed-hash source buckets. It retains no per-source map; hash collisions share a conservative budget.
 
 No upstream code has been copied, transplanted or added as a dependency. The implementation is an original contract prototype informed by public design patterns and inspected behaviour.
 
-## 5. Important limits and unresolved choices
+## 6. Important limits and unresolved choices
 
 - The cryptographic ticket format, issuer-key lifecycle and production `TicketVerifier` are not implemented by this prototype.
 - A stateless ticket cannot be immediately revoked one-by-one without some state, a short expiry bound, or an issuer-wide epoch/watermark strategy.
 - A one-time ticket replay window is process-local. Restart loses its claims; multiple instances do not share them. A production multi-instance or restart-surviving guarantee needs a separately qualified shared atomic store or a consciously accepted limitation.
-- The active session registry is process-local and intentionally ephemeral. Restart ends its sessions. It is not a durable login/session database.
+- The active session registry and per-session sequence windows are process-local and intentionally ephemeral. Restart ends its sessions and loses their replay windows. It is not a durable login/session database.\n- A sliding sequence window is a known anti-replay pattern, not a new cryptographic invention. RFC 4303 describes a fixed-width bitmap anti-replay window; QUIC RFC 9000 explains that retaining every packet number risks excessive state and bounds duplicate tracking by a minimum accepted packet number. The new work is its application-level integration with this runtime's ephemeral session lifecycle, not the invention of the algorithm.
 - Capacity exhaustion fails closed and may temporarily deny legitimate new admissions. Capacity sizing and operational response need evidence.
 - The fixed hashed source buckets bound memory but collisions share a rate budget. Source identity must be normalized at a trusted ingress boundary; untrusted forwarding headers must not be used.
 - No physical Android, Windows, macOS or Linux production-runtime qualification is claimed. JVM contract tests are not device qualification.
 - No production retention policy or permanent blacklist is introduced.
 - The current Stage 5 durable audit work remains separate. Ordinary invalid-token traffic should not become one permanent audit record per attempt; aggregate counters and bounded incident summaries are preferable, while consequential verified events retain provenance.
 
-## 6. Initial search criteria for continued discovery
+## 7. Initial search criteria for continued discovery
 
 Search repositories, package registries, CVE/advisory databases, standards and engineering papers for combinations of:
 - `pre-authentication state allocation`, `pre-auth state DoS`, `unbounded pre-auth cache`;
@@ -170,7 +182,7 @@ Search repositories, package registries, CVE/advisory databases, standards and e
 - `invalid token flood rate limiting`, `fixed-memory rate limiter`, `bounded cardinality ingress guard`;
 - `authentication middleware unauthenticated memory exhaustion`, `pre-authorization write vulnerability`.
 
-## 7. Decision
+## 8. Decision
 
 There are close precedents for the component mechanisms and real public examples of the exact *class* of unbounded pre-authentication allocation bug. There is no basis to build a generic session manager from scratch merely because session managers exist. The useful independent work is a small, composable admission/session lifecycle contract that specifically prevents rejected input from creating durable state and makes every retained state category bounded, justified and expiring.
 
