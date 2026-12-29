@@ -52,7 +52,7 @@ fun main(args: Array<String>) {
     )
     val runtimeEpoch = "AAAAAAAAAAAAAAAAAAAAAA"
     val claims = TicketClaims("coordinator-session-ticket", "test-issuer", "researcher",
-        runtimeEpoch, "studio-runtime", "operation-request", setOf("read"),
+        runtimeEpoch, "studio-runtime", "operation-request", setOf("read", "write"),
         now.minusSeconds(1), now.plusSeconds(600), false)
     val coordinatorIngress = BoundedIngressLimiter(100.0, 10.0, 100.0, 10.0, 16)
     val desk = TicketAdmissionDesk(TicketVerifier { _, _ -> claims }, runtimeEpoch, coordinatorIngress, clock)
