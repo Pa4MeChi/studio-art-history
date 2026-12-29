@@ -10,6 +10,8 @@ fun runTrustManifestContractTests() {
     val root = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     val approvalOld = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     val approvalNew = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+    val ticketIssuer = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+    val ticketKeyId = "admission-2026-a"
     val rootId = "studio-root-v1"
     val domain = "studio-art-history-public"
     val store = InMemoryTrustStateStore()
@@ -19,9 +21,14 @@ fun runTrustManifestContractTests() {
         "approval-signing", TrustSignerStatus.ACTIVE,
         now.minusSeconds(60), now.plusSeconds(3600)
     )
+    val ticketSigner = TrustSignerRecord(
+        ticketKeyId, "Ed25519", ticketIssuer.public.encoded,
+        "admission-ticket-signing", TrustSignerStatus.ACTIVE,
+        now.minusSeconds(60), now.plusSeconds(3600)
+    )
     val first = TrustManifest.sign(
         domain, 1, now.minusSeconds(5), now.minusSeconds(10), now.plusSeconds(600),
-        rootId, null, listOf(oldSigner), root.private
+        rootId, null, listOf(oldSigner, ticketSigner), root.private
     )
     val firstBytes = first.encode()
     val decodedFirst = TrustManifest.decode(firstBytes)
@@ -37,7 +44,38 @@ fun runTrustManifestContractTests() {
     )
     check(firstRegistry.approvalKey("approval-2026-a") != null)
     check(firstRegistry.approvalKey("missing") == null)
+    check(firstRegistry.approvalKey(ticketKeyId) == null) // Signer purpose separation.
     check(store.current()?.generation == 1L)
+
+    val runtimeEpoch = RuntimeEpoch.generate().value
+    val ticketClaims = TicketClaims(
+        "admission-ticket-01", ticketKeyId, "researcher", runtimeEpoch,
+        "studio-runtime", "session-open", setOf("lesson.read"),
+        now.minusSeconds(1), now.plusSeconds(120), true
+    )
+    val signedTicket = SignedAdmissionTicketSigner.issue(ticketClaims, ticketKeyId, ticketIssuer.private)
+    val ticketVerifier = ManifestBackedAdmissionTicketVerifier { firstRegistry }
+    check(ticketVerifier.verify(signedTicket.bytes(), now)?.ticketId == "admission-ticket-01")
+    val admissionDesk = TicketAdmissionDesk(
+        ticketVerifier, runtimeEpoch,
+        BoundedIngressLimiter(10.0, 1.0, 10.0, 1.0, 8),
+        java.time.Clock.fixed(now, java.time.ZoneOffset.UTC)
+    )
+    check(admissionDesk.admit(signedTicket, "studio-runtime", "session-open",
+        "lesson.read", "trusted-test-ingress").code == TicketAdmissionCode.ACCEPTED)
+    val wrongPurposeClaims = TicketClaims(
+        "approval-key-as-ticket", "approval-2026-a", "researcher", runtimeEpoch,
+        "studio-runtime", "session-open", setOf("lesson.read"),
+        now.minusSeconds(1), now.plusSeconds(120), true
+    )
+    val wrongPurposeTicket = SignedAdmissionTicketSigner.issue(
+        wrongPurposeClaims, "approval-2026-a", approvalOld.private
+    )
+    check(ticketVerifier.verify(wrongPurposeTicket.bytes(), now) == null)
+    val tamperedTicket = signedTicket.bytes().clone().also {
+        it[it.lastIndex] = (it.last().toInt() xor 1).toByte()
+    }
+    check(ticketVerifier.verify(tamperedTicket, now) == null)
 
     val request = OperationRequest(
         "trust-bound-request", "researcher", PrincipalKind.HUMAN,
@@ -86,7 +124,7 @@ fun runTrustManifestContractTests() {
     val second = TrustManifest.sign(
         domain, 2, now, now.minusSeconds(1), now.plusSeconds(600),
         rootId, java.security.MessageDigest.getInstance("SHA-256").digest(firstBytes),
-        listOf(revokedOldSigner, newSigner), root.private
+        listOf(revokedOldSigner, newSigner, ticketSigner), root.private
     )
     val secondRegistry = VerifiedSignerRegistry.accept(
         second.encode(), rootId, root.public, store, now, requireRollbackResistance = false
@@ -94,6 +132,9 @@ fun runTrustManifestContractTests() {
     check(secondRegistry.manifestGeneration == 2L)
     check(secondRegistry.approvalKey("approval-2026-a") == null)
     check(secondRegistry.approvalKey("approval-2026-b") != null)
+    check(secondRegistry.approvalKey(ticketKeyId) == null)
+    check(ManifestBackedAdmissionTicketVerifier { secondRegistry }
+        .verify(signedTicket.bytes(), now)?.ticketId == "admission-ticket-01")
     check(!ManifestBackedApprovalVerifier { secondRegistry }.verify(token, request, policy, now))
 
     check(runCatching {
