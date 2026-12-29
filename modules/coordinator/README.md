@@ -6,26 +6,26 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 
 - Bounded, typed operation request object with defensive payload handling.
 - Exact operation/adapter registry; no caller-selected adapter class, executable path, shell text or URL.
-- Authorization bridge to the Stage 4 `Arbiter` evaluator.
+- Authorization bridge to the Stage 4 `Arbiter` evaluator. Arbiter is a pure policy evaluator; session replay is handled before it by the receiving runtime.
 - Separate mandatory approval-verifier port for operations requiring human approval.
 - Ed25519 signed approval-reference verifier with canonical request binding: request/principal, operation/action, resource/type, scope, policy reference, validity interval, complete bounded arguments and SHA-256 digest of the request payload.
 - Canonical root-signed trust manifests, signer records, generation/predecessor checks, a verified signer registry and a manifest-backed approval-verifier adapter. The included in-memory trust-state store is explicitly test-only and unqualified for rollback resistance.
 - LAD (Liaison & Assurance Desk) capability negotiation, now a mandatory coordinator gate. It checks fresh, exact-platform/runtime evidence for each operation's required capabilities and fails closed for missing, stale, unavailable or rejected evidence.
 - Pre-execution and completion audit-event ports with no payload or credential fields.
-- File-backed replay guard with JVM-local plus OS file locking, owner-only POSIX file creation, forced writes, bounded records and a SHA-256 hash chain. Expired entries are ignored but retained; destructive in-place compaction has been removed.
+- Deprecated `LegacyFileReplayGuard` retained only for migration comparison and file-ledger contract tests; it is not used by the coordinator.
 - File-backed redacted audit sink with forced writes, bounded records and a SHA-256 hash chain.\n- Candidate immutable audit segment store: one sealed segment per event, domain-separated hash chain, stable cross-process lock, forced temp file, atomic rename only, parent-directory sync, idempotent event IDs, and fail-closed pending-segment recovery.
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
-- Stateless ticket-admission contract and process-local ephemeral active-session registry; rejected tickets create no per-ticket state. The ticket desk performs no replay bookkeeping.
-- Fixed-memory ingress token bucket, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap; replay state expires with its active session rather than accumulating one permanent record per request.
-- Kotlin/JVM contract tests, including a 10,000-unique-invalid-ticket state-growth regression and 10,000 sequential requests tracked by a fixed per-session replay bitmap.
+- Stateless, runtime-epoch-bound ticket admission with fixed-memory ingress throttling before ticket verification; process-local ephemeral session registry; rejected tickets create no per-ticket state. The trusted ticket issuer and production verifier remain unimplemented.
+- Fixed-memory ingress token bucket, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap. Coordinator requires an active subject-bound session before policy evaluation and durable denial auditing; invalid-session probes do not create per-request audit entries.
+- Kotlin/JVM contract tests, including 10,000 unique invalid tickets across source identities, rate-limit-before-verifier behaviour, runtime-epoch rejection, subject-bound sessions, redacted session logging, sequence replay/out-of-order/stale handling, 10,000 sequential requests in a fixed bitmap, and no durable audit for invalid sessions.
 
 ## Security limits
 
 This is not a production executor or network client.
 
 - Root-signed trust-manifest and signer-registry contracts are implemented and JVM-tested. Production root provisioning/custody, root rotation/recovery, a rollback-resistant production TrustStateStore, signer identity provisioning and the human approval-signing/consent workflow are not implemented.
-- The file-backed replay guard and audit sink have JVM contract tests, including independent-process contention, truncated-tail recovery, complete-frame corruption rejection, POSIX owner-only permissions and symlink rejection. Immutable-segment tests exercise forced-temp recovery, post-rename recovery, injected write/directory-sync failures and tamper rejection. These tests do not qualify physical crash/power-loss behaviour or filesystem semantics across supported platforms.
+- The deprecated legacy file-backed replay adapter and current audit sink have JVM contract tests, including independent-process contention for the legacy adapter, truncated-tail recovery, complete-frame corruption rejection, POSIX owner-only permissions and symlink rejection. Immutable-segment tests exercise forced-temp recovery, post-rename recovery, injected write/directory-sync failures and tamper rejection. These tests do not qualify physical crash/power-loss behaviour or filesystem semantics across supported platforms.
 - `ImmutableSegmentAuditSink` and `ImmutableAuditSegmentStore` implement a candidate non-destructive immutable-segment publication protocol. Each accepted audit event becomes one sealed segment; the store forces the temp file, requires atomic rename, and requires parent-directory sync before acknowledging. Recovery re-forces and promotes a complete pending segment; demonstrably incomplete unacknowledged temp files are atomically quarantined under preserved orphan names, while structurally complete corruption fails closed. A provisional 16 MiB total-size ceiling fails closed at capacity. This is a JVM candidate, not a production-qualified cross-platform backend. One-file-per-event may have high inode overhead; measure growth before considering batching or retention.
 - The HTTPS transport is implemented and tested against local TLS fixtures, but no real external endpoint has been contacted. Route IP pins require manual provenance and lifecycle management; production IPv6 is not supported. There is no OS firewall policy or credential integration.
 - Adapter deadlines are cooperative. TLS connect/handshake and response reads have bounded timeouts, but a blocked socket write cannot be forcibly pre-empted by this JVM transport.
