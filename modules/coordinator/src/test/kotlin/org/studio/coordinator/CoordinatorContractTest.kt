@@ -164,9 +164,9 @@ fun main(args: Array<String>) {
         SessionRequestGate { SessionRequestCode.INVALID_SESSION }, approval,
         AuditSink { unauthenticatedEvents.add(it); true }, capabilityGate, clock
     )
-    check(invalidSessionCoordinator.execute(request("req-invalid-session")).code == ResultCode.DENIED_SESSION)
+    check(invalidSessionCoordinator.execute(request("req-invalid-session", sequence = 1L)).code == ResultCode.DENIED_SESSION)
     repeat(10_000) { i ->
-        check(invalidSessionCoordinator.execute(request("invalid-session-$i")).code == ResultCode.DENIED_SESSION)
+        check(invalidSessionCoordinator.execute(request("invalid-session-$i", sequence = 1L)).code == ResultCode.DENIED_SESSION)
     }
     check(unauthenticatedEvents.isEmpty())
 
