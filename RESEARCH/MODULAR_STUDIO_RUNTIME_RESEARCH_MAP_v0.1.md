@@ -171,7 +171,7 @@ The user's approval authorizes Stage 3 to begin. Stage 3 scope is limited to ind
 - record exact dependency versions, licences and provenance before adding dependencies;
 - avoid choosing SQLCipher or Tink as runtime dependencies merely because Stage 2 studied them;
 - avoid implementing folio, arbiter, runtime coordination, relay, model or vision modules in this stage;
-- avoid private FLL/Heritage Vault identifiers, architecture or material in this public repository.
+- avoid private repository identifiers, non-public architecture details or confidential project material in this public repository.
 
 Stage 3 is authorized to start, but its code is not yet claimed to exist or pass tests. No default-branch merge, public release, credential/permission change or external service deployment is authorized by this stage transition.
 
