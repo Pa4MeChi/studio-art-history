@@ -65,12 +65,12 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 
 1. Stateless ticket validation through a mandatory verifier port, with bounded input and exact runtime epoch, audience, purpose, scope and validity checks.
 2. A fresh 128-bit process-lifetime runtime epoch. The trusted issuer must sign tickets containing the current epoch; old-epoch tickets are rejected after restart only if the issuer actually binds the epoch.
-3. Fixed-memory ingress token buckets run before ticket verification. Source identity must come from a trusted ingress layer.
+3. Fixed-memory ingress token buckets run before both ticket verification and coordinator session lookup. Source identity must come from a trusted ingress layer.
 4. A bounded HMAC-indexed in-memory replay window for verified single-use tickets, owned by the receiving session manager.
 5. A bounded process-local active-session registry with monotonic idle/absolute expiry, explicit close/revoke, no expired tombstones and no eviction of live sessions to admit new ones.
 6. A fixed-size per-session sliding sequence bitmap. Duplicate, stale and excessive forward-jump values are rejected without one durable record per request.
 7. Coordinator now requires a bearer session credential and sequence for every operation request. The session gate checks subject, audience, purpose and scope before policy evaluation.
-8. Invalid-session and pre-authentication failures do not create one durable audit entry per probe.
+8. Invalid-session, rate-limited and policy-denied failures do not create one durable audit entry per probe.
 9. Arbiter is a pure policy evaluator. The former file replay adapter is retained as deprecated `LegacyFileReplayGuard` for migration comparison only, not wired into Coordinator.
 10. Redacted audit sink and candidate immutable audit segments with forced temporary writes, atomic rename, directory sync and fail-closed recovery.
 11. Fixed HTTPS routes, pinned IPs, TLS hostname verification, fixed GET, bounded input/output and no redirects/proxies/arbitrary URLs. The external adapter remains disabled by default.
@@ -82,7 +82,7 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 - Session/replay state is process-local. Restart ends sessions. A new runtime epoch invalidates old tickets only if the trusted issuer binds that epoch.
 - Multiple processes do not share sessions. Route requests to the owning process or build and qualify a shared store; local RAM is not a cluster session service.
 - A request sequence is consumed once. Retrying the same sequence is rejected. This prevents replay of that same request but does not provide exactly-once transaction semantics after a lost response. Side-effecting operations need a bounded idempotency/status-reconciliation contract.
-- Pre-authentication and policy-denied requests are not durably logged one request at a time. Persisted audit records describe transaction start and completion/failure after policy and approval. Bounded aggregate security counters, retention and storage-full policy remain open.
+- Pre-authentication, rate-limited and policy-denied requests are not durably logged one request at a time. Persisted audit records describe transaction start and completion/failure after policy and approval. Bounded aggregate security counters, retention and storage-full policy remain open.
 - The sliding bitmap is an established anti-replay pattern. The Studio's work is its composition with runtime-bound tickets, ephemeral sessions and the coordinator boundary, not invention of the bitmap algorithm.
 
 ### Stage 5 exit gates
