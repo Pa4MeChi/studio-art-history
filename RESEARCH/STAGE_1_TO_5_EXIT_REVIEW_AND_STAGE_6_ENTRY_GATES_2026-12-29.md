@@ -82,7 +82,7 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 - Session/replay state is process-local. Restart ends sessions. A new runtime epoch invalidates old tickets only if the trusted issuer binds that epoch.
 - Multiple processes do not share sessions. Route requests to the owning process or build and qualify a shared store; local RAM is not a cluster session service.
 - A request sequence is consumed once. Retrying the same sequence is rejected. This prevents replay of that same request but does not provide exactly-once transaction semantics after a lost response. Side-effecting operations need a bounded idempotency/status-reconciliation contract.
-- Invalid-session traffic is not durably logged one request at a time. Consequential authenticated events remain auditable. Audit aggregation, retention and storage-full policy remain open.
+- Pre-authentication and policy-denied requests are not durably logged one request at a time. Persisted audit records describe transaction start and completion/failure after policy and approval. Bounded aggregate security counters, retention and storage-full policy remain open.
 - The sliding bitmap is an established anti-replay pattern. The Studio's work is its composition with runtime-bound tickets, ephemeral sessions and the coordinator boundary, not invention of the bitmap algorithm.
 
 ### Stage 5 exit gates
