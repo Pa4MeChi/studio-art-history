@@ -25,17 +25,17 @@ Related search vocabulary:
 - bounded replay cache / nonce window / replay-state capacity;
 - session-store TTL, max entries, expiry sweep and admission control;\n- per-session replay windows, monotonic request sequence numbers and bitmap anti-replay.
 
-## 2. Current Stage 5 root cause found
+## 2. Historical Stage 5 root cause found
 
 The inspected Stage 5 code contains a direct instance of RLA:
 
-- `modules/coordinator/src/main/kotlin/org/studio/coordinator/DurableLedger.kt`: `FileReplayGuard.claimOnce` reads and decodes every stored record on each claim, ignores records whose expiry has passed, but explicitly never compacts them. Every new accepted request ID is appended and forced to disk.
-- `modules/coordinator/src/main/java/org/studio/arbiter/Arbiter.java`: `Arbiter.evaluate` calls `replayGuard.claimOnce` after policy and principal verification and request-time checks, but before evaluating whether any policy rule allows the requested action. Consequently, a validly authenticated request that is ultimately denied by policy can still consume a replay-ledger record.
+- `modules/coordinator/src/main/kotlin/org/studio/coordinator/DurableLedger.kt`: the former `FileReplayGuard.claimOnce` read and decoded every stored record on each claim, ignored expired records but never compacted them. Each accepted request ID was appended and forced to disk. It is now renamed `LegacyFileReplayGuard`, deprecated and retained only for migration comparison/tests.
+- `Arbiter.evaluate` formerly claimed the request ID after policy/principal verification and time checks but before policy-rule evaluation. Arbiter no longer owns replay state; it is a pure policy evaluator. The coordinator's authenticated session gate consumes request sequence numbers before policy evaluation.
 - `DurableRecordFile` imposes a 16 MiB file ceiling and fails closed at capacity. That bounds disk use but turns growth into eventual admission failure; it does not provide retention or efficient replay lookup.
 
 Therefore, the current Stage 5 replay ledger is **not** a blacklist of every invalid or unauthenticated ticket. It is a durable per-request replay guard. The important growth driver is authenticated request volume, including policy-denied requests, while expired records remain physically present. Its lookup cost also grows with the historical record count.
 
-This source inspection narrows the user's old problem more accurately than the broader PASA label. The new admission/session prototype does not yet replace this existing `FileReplayGuard`; integration requires adding a session-bound sequence to the request contract and making the session manager the replay authority.
+This source inspection narrowed the old problem to RLA. The current Stage 5 candidate has moved replay enforcement into the receiving runtime's session manager and removed the replay-guard dependency from Arbiter. The old file adapter remains only as a deprecated comparison artifact; it is not wired into Coordinator.
 
 ## 3. Public precedents found
 
@@ -152,19 +152,25 @@ The current prototype is in `modules/coordinator/src/main/kotlin/org/studio/coor
 
 Its responsibilities are deliberately separated:
 
-1. **TicketAdmissionDesk:** delegates cryptographic verification to a mandatory verifier port, then checks audience, purpose, scope and validity interval. It is stateless and does not persist rejected tickets or replay claims.
+1. **TicketAdmissionDesk:** applies a fixed-memory ingress token bucket before cryptographic verification, delegates authenticity to a mandatory verifier port, then checks runtime epoch, audience, purpose, scope and validity interval. It is stateless and does not persist rejected tickets or replay claims.
 2. **SingleUseTicketWindow:** owned by the receiving runtime's session manager, it stores only authenticated single-use ticket identifiers, hashed with a per-process HMAC key, until their signed expiry. It has a fixed capacity and rejects new claims when full. The ticket desk itself does not claim or retain replay state.
 3. **EphemeralSessionRegistry:** stores only admitted active sessions and owns the one-time replay window. It checks active-session capacity before consuming a ticket, then claims a verified one-time ticket and creates the session. Idle and absolute expiry use a monotonic clock. Expired entries are removed. At capacity it refuses a new session instead of evicting a live one.
-4. **SlidingSequenceWindow:** accepts strictly increasing or bounded out-of-order sequence values once per active session using a fixed bitmap. Duplicate, stale and implausibly large forward-jump values are rejected without allocating per-request records. The sender must authenticate the session/request envelope before this window is advanced.\n5. **BoundedIngressLimiter:** uses one global token bucket and a fixed array of keyed-hash source buckets. It retains no per-source map; hash collisions share a conservative budget.
+4. **SlidingSequenceWindow:** accepts strictly increasing or bounded out-of-order sequence values once per active session using a fixed bitmap. Duplicate, stale and implausibly large forward-jump values are rejected without allocating per-request records. The session ID is a 256-bit random bearer credential; the session gate checks it against the active registry and binds request subject, audience, purpose and scope before consuming the sequence.
+5. **BoundedIngressLimiter:** is called by TicketAdmissionDesk before ticket verification. It uses one global token bucket and a fixed array of keyed-hash source buckets. It retains no per-source map; hash collisions share a conservative budget. Source identity must come from a trusted ingress layer, never an untrusted forwarding header.
 
 No upstream code has been copied, transplanted or added as a dependency. The implementation is an original contract prototype informed by public design patterns and inspected behaviour.
 
 ## 6. Important limits and unresolved choices
 
-- The cryptographic ticket format, issuer-key lifecycle and production `TicketVerifier` are not implemented by this prototype.
+- The cryptographic ticket format, issuer-key lifecycle and production `TicketVerifier` are not implemented. `RuntimeEpoch.generate()` creates a fresh 128-bit process-lifetime epoch; a trusted issuer must include that epoch in each signed ticket. Without issuer-side binding, restart replay protection is not established.
 - A stateless ticket cannot be immediately revoked one-by-one without some state, a short expiry bound, or an issuer-wide epoch/watermark strategy.
-- A one-time ticket replay window is process-local. Restart loses its claims; multiple instances do not share them. A production multi-instance or restart-surviving guarantee needs a separately qualified shared atomic store or a consciously accepted limitation.
-- The active session registry and per-session sequence windows are process-local and intentionally ephemeral. Restart ends its sessions and loses their replay windows. It is not a durable login/session database.\n- A sliding sequence window is a known anti-replay pattern, not a new cryptographic invention. RFC 4303 describes a fixed-width bitmap anti-replay window; QUIC RFC 9000 explains that retaining every packet number risks excessive state and bounds duplicate tracking by a minimum accepted packet number. The new work is its application-level integration with this runtime's ephemeral session lifecycle, not the invention of the algorithm. See [RFC 4303, Appendix A](https://datatracker.ietf.org/doc/html/rfc4303#appendix-A) for the sliding bitmap window and [RFC 9000, Section 12.3](https://www.rfc-editor.org/rfc/rfc9000.html#section-12.3) for QUIC packet-number duplicate suppression and the warning against retaining every packet number.
+- The one-time ticket replay window is process-local. The runtime-epoch claim prevents a ticket issued for a previous process epoch from being accepted after restart, but only if the trusted issuer binds and signs the current epoch. Multiple instances do not share claims; each must receive tickets bound to its own epoch or use a separately qualified shared atomic store.
+- The active session registry and per-session sequence windows are process-local and intentionally ephemeral. Restart ends all sessions and loses their replay windows; old session credentials then fail because the registry is empty. It is not a durable login/session database.
+- The session credential is a bearer secret. Protect it in transit and at rest, exclude it from logs/analytics/backups, and review every client-side handling path. `SessionView.toString()` redacts it, but this is not application-wide secret hygiene.
+- The coordinator requires an active subject-bound session before policy evaluation and before per-request durable denial auditing. Invalid-session probes do not create per-request disk records. Authenticated denials may still be audited; audit retention/capacity remains open.
+- A consumed sequence cannot be retried with the same number. This prevents replay of that request but does not provide exactly-once transaction semantics after a lost response. Consequential adapters need bounded idempotency/status reconciliation.
+- The session manager is process-local and assumes requests return to the process that created the session. Multi-process routing requires sticky routing or a qualified shared store; another process rejects the session.
+- A sliding sequence window is a known anti-replay pattern, not a new cryptographic invention. RFC 4303 describes a fixed-width bitmap anti-replay window; QUIC RFC 9000 explains that retaining every packet number risks excessive state and bounds duplicate tracking by a minimum accepted packet number. The new work is its application-level integration with this runtime's ephemeral session lifecycle, not the invention of the algorithm. See [RFC 4303, Appendix A](https://datatracker.ietf.org/doc/html/rfc4303#appendix-A) for the sliding bitmap window and [RFC 9000, Section 12.3](https://www.rfc-editor.org/rfc/rfc9000.html#section-12.3) for QUIC packet-number duplicate suppression and the warning against retaining every packet number.
 - Capacity exhaustion fails closed and may temporarily deny legitimate new admissions. Capacity sizing and operational response need evidence.
 - The fixed hashed source buckets bound memory but collisions share a rate budget. Source identity must be normalized at a trusted ingress boundary; untrusted forwarding headers must not be used.
 - No physical Android, Windows, macOS or Linux production-runtime qualification is claimed. JVM contract tests are not device qualification.
@@ -182,8 +188,10 @@ Search repositories, package registries, CVE/advisory databases, standards and e
 - `invalid token flood rate limiting`, `fixed-memory rate limiter`, `bounded cardinality ingress guard`;
 - `authentication middleware unauthenticated memory exhaustion`, `pre-authorization write vulnerability`.
 
-## 8. Decision
+## 8. Current implementation status and decision
 
-There are close precedents for the component mechanisms and real public examples of the exact *class* of unbounded pre-authentication allocation bug. There is no basis to build a generic session manager from scratch merely because session managers exist. The useful independent work is a small, composable admission/session lifecycle contract that specifically prevents rejected input from creating durable state and makes every retained state category bounded, justified and expiring.
+There are close precedents for the component mechanisms and real public examples of unbounded pre-authorisation allocation. The current branch now has an integrated JVM contract path: stateless runtime-epoch-bound ticket validation, bounded ingress throttling, bounded one-time-ticket replay, ephemeral active sessions, per-session sequence replay, coordinator session enforcement and no durable audit entry for invalid-session probes. Arbiter no longer owns replay storage. The old file ledger is preserved as a deprecated migration reference, not deleted. No upstream code or dependency was copied.
+
+This is still a candidate, not a production-qualified protocol. The verifier/issuer, epoch provisioning, secure credential delivery, process topology, production limits, platform durability and audit retention remain open. Stage 5 is incomplete and no merge to `main` is authorised.
 
 This remains a Stage 5 candidate. It does not complete Stage 5, qualify any platform, or authorise a merge to `main`.
