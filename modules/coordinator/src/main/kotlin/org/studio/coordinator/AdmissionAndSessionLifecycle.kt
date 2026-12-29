@@ -14,8 +14,19 @@ import javax.crypto.spec.SecretKeySpec
 private val ADMISSION_ID = Regex("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 private val SESSION_ID = Regex("[A-Za-z0-9_-]{40,64}")
 
+private fun boundedTicketCopy(bytes: ByteArray): ByteArray {
+    require(bytes.size <= 65_536) { "Ticket exceeds absolute input limit" }
+    return bytes.clone()
+}
+
+private fun immutableTicketScopes(scopes: Set<String>): Set<String> {
+    require(scopes.size in 1..32) { "Ticket scope count exceeds limit" }
+    scopes.forEach { require(ADMISSION_ID.matches(it)) }
+    return Collections.unmodifiableSet(scopes.toSet())
+}
+
 class AdmissionTicket(bytes: ByteArray) {
-    private val value = bytes.clone()
+    private val value = boundedTicketCopy(bytes)
     init { require(value.size <= 65_536) }
     fun bytes(): ByteArray = value.clone()
 }
@@ -31,7 +42,7 @@ class TicketClaims(
     val expiresAt: Instant,
     val singleUse: Boolean
 ) {
-    val scopes: Set<String> = Collections.unmodifiableSet(scopes.toSet())
+    val scopes: Set<String> = immutableTicketScopes(scopes)
     init {
         listOf(ticketId, issuerId, subjectId, audience, purpose).forEach {
             require(ADMISSION_ID.matches(it))
@@ -206,8 +217,9 @@ class EphemeralSessionRegistry(
 ) {
     private data class Entry(
         val view: SessionView,
-        val absoluteDeadline: Long,
-        var idleDeadline: Long
+        val createdNanos: Long,
+        val lifetimeNanos: Long,
+        var lastSeenNanos: Long
     )
 
     private val lock = Any()
@@ -239,11 +251,11 @@ class EphemeralSessionRegistry(
                 random.nextBytes(bytes)
                 id = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
             } while (active.containsKey(id))
-                        val view = SessionView(
+            val view = SessionView(
                 id, claims.subjectId, claims.issuerId, claims.audience, claims.purpose,
                 claims.scopes, wallNow, wallNow.plusNanos(life)
             )
-            active[id] = Entry(view, absoluteDeadline, minOf(now + idleNanos, absoluteDeadline))
+            active[id] = Entry(view, now, life, now)
             return SessionOpenResult(SessionOpenCode.OPENED, view)
         }
     }
@@ -253,13 +265,13 @@ class EphemeralSessionRegistry(
         val now = nanoTime()
         synchronized(lock) {
             val entry = active[sessionId] ?: return null
-            if (now - entry.idleDeadline >= 0L || now - entry.absoluteDeadline >= 0L) {
+            if (expired(entry, now)) {
                 active.remove(sessionId)
                 return null
             }
             val view = entry.view
             if (view.audience != audience || view.purpose != purpose || requiredScope !in view.scopes) return null
-            entry.idleDeadline = minOf(now + idleNanos, entry.absoluteDeadline)
+            entry.lastSeenNanos = now
             return view
         }
     }
@@ -279,10 +291,12 @@ class EphemeralSessionRegistry(
         active.size
     }
 
+    private fun expired(entry: Entry, now: Long): Boolean =
+        now - entry.createdNanos >= entry.lifetimeNanos ||
+            now - entry.lastSeenNanos >= minOf(idleNanos, entry.lifetimeNanos)
+
     private fun reapLocked(now: Long): Int {
-        val expired = active.values.filter {
-            now - it.idleDeadline >= 0L || now - it.absoluteDeadline >= 0L
-        }.map { it.view.sessionId }
+        val expired = active.values.filter { expired(it, now) }.map { it.view.sessionId }
         expired.forEach(active::remove)
         return expired.size
     }
