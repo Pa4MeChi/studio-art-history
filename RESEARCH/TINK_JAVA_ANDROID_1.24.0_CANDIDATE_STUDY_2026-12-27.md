@@ -224,3 +224,44 @@ The earlier study metadata identified `2454497...` as the tag commit. That was i
 This does not establish that the release is malicious or unusable. It means the tag does not provide a verified cryptographic signature through GitHub's verification result. The exact source tree remains content-addressed by its commit/tree/blob SHAs, but artifact-to-source correspondence and Maven publication provenance require separate verification. Do not equate a Git SHA with a publisher signature or assume that the Maven artifact was built from this exact tree without evidence.
 
 The repository root at the pinned tag includes Apache-2.0 LICENSE material. No separate root NOTICE file appeared in the inspected root tree. The full licence/notice inventory still needs to cover source-level embedded notices and transitive/packaged dependencies.
+
+
+## Targeted follow-up: Ed25519 on Android API 28/29 (2026-12-29)
+
+### Problem found in the Stage 5 reference implementation
+
+The new JVM reference ticket/approval verifiers use `Signature.getInstance("Ed25519")`. Android's official `java.security.Signature` algorithm table lists Ed25519 as supported from API level 33, so this direct JCA implementation is not a valid API 28/29 deployment provider. It remains a JDK 17 contract-test implementation only. See the [Android Signature API reference](https://developer.android.com/reference/java/security/Signature).
+
+### Pinned Tink v1.24.0 source inspection
+
+Source tag: `v1.24.0`, target commit `e0367100a393d8d08bdd9a24a3c33d9d3fa1001b`.
+
+Relevant source files inspected at that tag:
+
+- `src/main/java/com/google/crypto/tink/subtle/Ed25519Verify.java`
+- `src/main/java/com/google/crypto/tink/subtle/Ed25519Sign.java`
+- `src/main/java/com/google/crypto/tink/signature/internal/Ed25519VerifyJce.java`
+- `src/main/java/com/google/crypto/tink/signature/internal/Ed25519SignJce.java`
+- `src/main/java/com/google/crypto/tink/signature/SignatureConfig2026.java`
+
+Observed implementation path:
+
+1. Tink's Ed25519 verification attempts its JCE implementation when Conscrypt is available.
+2. If that provider path throws a `GeneralSecurityException`, `Ed25519Verify.create` falls back to Tink's pure-Java `Ed25519.verify` implementation.
+3. Signing follows the corresponding JCE-then-pure-Java fallback.
+4. `SignatureConfig2026` registers Ed25519 signer/verifier primitives and key serialization/parsing through Tink's configuration/keyset APIs. Application code should use the supported high-level keyset/primitive interfaces rather than directly depending on `com.google.crypto.tink.subtle` internals.
+5. The source marks Ed25519 as not FIPS-compatible. The Studio must not make a FIPS compliance claim on this basis.
+
+Google's current Tink Java setup documentation says `tink-android` is fully supported from API 24 (most parts are expected to work from API 23). Tink v1.24.0 is therefore a strong candidate for the Studio's API 28/29 signature provider. See [Tink Java setup](https://developers.google.com/tink/setup/java).
+
+### Dependency and adoption decision
+
+**Decision: keep Tink as the leading candidate, but do not add it yet.** The source path is promising and avoids relying on Android's API-33-only JCA Ed25519 provider. Before adoption we still require:
+
+- exact Maven artifact/JAR and POM checksum capture;
+- source-JAR and published-binary correspondence inspection;
+- dependency/licence/SBOM reconciliation for the exact published artifact;
+- a small adapter using Tink's supported keyset/primitive API, not its internal subtle classes;
+- API 28 and API 29 runtime tests on representative Android runtimes, with no silent fallback to an unreviewed provider.
+
+No Tink dependency has been added to the public repository. The existing JCA Ed25519 implementation remains a JVM reference only. This follow-up reopens only the Android Ed25519 provider question; it does not reverse the Stage 2 decision to defer artifact inspection until a concrete dependency adoption is proposed.
