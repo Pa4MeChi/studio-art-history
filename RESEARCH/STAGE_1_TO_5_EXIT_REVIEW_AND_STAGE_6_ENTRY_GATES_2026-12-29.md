@@ -14,8 +14,10 @@ Current work is on `construction/stage-5-coordinator-adapter-v0.1`, PR [#7](http
 
 Evidence:
 - Codex reference revision: `1febf8ac6c58811497013493c99c1983bc0ab2e7`.
-- `EXECUTION_BOUNDARY_SPECIFICATION_v0.2.md`: `8c27a866b7d5bdfcf07e7e3e82675e941c96c675`.
-- Codex architecture deep dive: `68d9df9c7d12c7734426c148dfaef0db4524212e`.
+- [Execution-boundary specification v0.2](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/EXECUTION_BOUNDARY_SPECIFICATION_v0.2.md): `8c27a866b7d5bdfcf07e7e3e82675e941c96c675`.
+- [Codex execution-security study](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/CODEX_EXECUTION_SECURITY_STUDY_v0.1.md) and [platform-enforcement deep dive](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/CODEX_POLICY_AND_PLATFORM_ENFORCEMENT_DEEP_DIVE_2026-12-27.md): `68d9df9c7d12c7734426c148dfaef0db4524212e`.
+
+The Stage 1 and Stage 2 research records remain on the separate `research/modular-studio-foundation-v0.1` branch. They are intentionally not merged into `main`; the links here preserve traceability.
 
 Principles include structured intent, deterministic policy, approval separate from execution, argv rather than shell strings, explicit filesystem roots, symlink/TOCTOU defence, fail-closed enforcement, default-deny network, bounded execution, redacted audit and explicit platform-enforcement declarations.
 
@@ -29,13 +31,17 @@ Before Stage 6:** create a requirement-to-implementation-to-test traceability ma
 
 **Provisionally complete by explicit scope decision. No dependency adopted.**
 
-Candidate studies:
-- `RESEARCH/SQLCIPHER_ANDROID_4.22.0_CANDIDATE_STUDY_2026-12-27.md`
-- `RESEARCH/TINK_JAVA_ANDROID_1.24.0_CANDIDATE_STUDY_2026-12-27.md`
+Candidate studies and provenance records on the research branch:
+- [SQLCipher Android 4.22.0 candidate study](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/SQLCIPHER_ANDROID_4.22.0_CANDIDATE_STUDY_2026-12-27.md)
+- [Tink Java/Android 1.24.0 candidate study](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/TINK_JAVA_ANDROID_1.24.0_CANDIDATE_STUDY_2026-12-27.md)
+- [Stage 2 artifact provenance checkpoint](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/STAGE_2_ARTIFACT_PROVENANCE_CHECKPOINT_2026-12-27.md)
+- [Stage 2 SQLCipher/Tink research log](https://github.com/Pa4MeChi/studio-art-history/blob/research/modular-studio-foundation-v0.1/RESEARCH/STAGE_2_SQLCIPHER_TINK_RESEARCH_LOG_2026-12-27.md)
 
 Reviewed candidate tags, provenance, licences, dependencies, cryptographic roles and Android constraints. Deferred: Maven POM/AAR/ELF binary inspection, artifact checksums, source-to-binary correspondence and 16 KiB page-alignment inspection.
 
-**Stage 6 decision:** this deferred work is not a blocker to model-evaluation research while neither library is adopted. It becomes mandatory before either library is added, shipped or relied upon for a security claim. Reopen Stage 2 if that decision changes.
+**Targeted Ed25519 follow-up:** Android's JCA `Signature` API lists Ed25519 from API 33, so the current JCA reference verifier cannot be deployed on API28/29. Pinned Tink v1.24.0 source has a JCE/Conscrypt path plus a pure-Java Ed25519 fallback, and its high-level signature configuration registers Ed25519. Google documents `tink-android` as fully supported from API24. Tink is the leading candidate, not an adopted dependency. The exact source findings and remaining artifact/runtime gates are recorded in the Tink study's 2026-12-29 follow-up section.
+
+**Stage 6 decision:** the deferred binary work is not a blocker to model-evaluation research while neither library is adopted. It becomes mandatory before either library is added, shipped or relied upon for a security claim. The Android Ed25519 provider decision is a Stage 5 platform gate and must be resolved before claiming API28/29 support.
 
 ## Stage 3 — Common types and Chronicle
 
@@ -102,7 +108,7 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 | Trust root/signer custody | Root provisioning, secure approval signer, rotation/revocation and rollback-resistant TrustStateStore. | Design/contracts; in-memory store test-only and unqualified. |
 | OS sandbox/egress | Implement and independently verify OS-enforced process/filesystem/network boundaries. | Not implemented. |
 | Filesystem durability | Real power-loss, ENOSPC/quota, directory sync, permissions, restore and rollback per filesystem. | JVM fault injection and Ubuntu CI only. |
-| Platform crypto/platform matrix | Qualify Linux, Windows, macOS and Android targets separately, including API28/29 where required; select a supported Ed25519 provider. | JDK17 CI only. Android platform `Signature` lists Ed25519 from API33; API28/29 need a separately qualified provider. No physical device or Windows ACL qualification. |
+| Platform crypto/platform matrix | Qualify Linux, Windows, macOS and Android targets separately, including API28/29 where required; select a supported Ed25519 provider. | JDK17 CI only. Android platform `Signature` lists Ed25519 from API33; Tink v1.24.0 source is a promising API24+ candidate with pure-Java fallback, but artifact provenance and API28/29 runtime tests remain open. No physical device or Windows ACL qualification. |
 | Independent review | Threat model, source, crypto, trust boundaries and recovery review. | Not completed. |
 
 ### Legacy-file decision
