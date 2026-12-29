@@ -240,19 +240,11 @@ class Coordinator(
 
     fun execute(request: OperationRequest, cancellation: CancellationToken = CancellationToken { false }): CoordinatorResult {
         val now = clock.instant()
-        fun deny(
-            code: ResultCode,
-            outcome: String,
-            detail: String,
-            policyReference: String = "unavailable"
-        ): CoordinatorResult {
-            val adapterId = operationById[request.operationId]?.adapterId ?: "unassigned"
-            val recorded = safeAudit(AuditEvent(
-                request.requestId, request.operationId, adapterId, policyReference,
-                "DENIED", outcome, clock.instant()
-            ))
-            return result(code, request,
-                if (recorded) detail else "$detail; denial audit could not be persisted")
+        fun deny(code: ResultCode, detail: String): CoordinatorResult {
+            // A denied request is not a completed transaction. Do not create one durable
+            // audit record per denied request; the ingress/session layer is already bounded.
+            // Security telemetry, if required, must use bounded aggregate counters.
+            return result(code, request, detail)
         }
 
         if (request.expiresAt <= now || request.issuedAt > now.plusSeconds(30)) {
@@ -267,68 +259,55 @@ class Coordinator(
             return result(ResultCode.DENIED_SESSION, request, "Session admission rejected: $sessionCode")
         }
         if (cancellation.isCancelled()) {
-            return deny(ResultCode.CANCELLED, "CANCELLED", "Cancelled before authorization")
+            return deny(ResultCode.CANCELLED, "Cancelled before authorization")
         }
         val operation = operationById[request.operationId]
-            ?: return deny(ResultCode.DENIED_UNKNOWN_OPERATION, "DENIED_UNKNOWN_OPERATION",
-                "Operation is not registered")
+            ?: return deny(ResultCode.DENIED_UNKNOWN_OPERATION, "Operation is not registered")
         if (request.actionId != operation.actionId) {
-            return deny(ResultCode.DENIED_ACTION, "DENIED_ACTION",
-                "Action is not bound to this operation")
+            return deny(ResultCode.DENIED_ACTION, "Action is not bound to this operation")
         }
         if (request.scope !in operation.allowedScopes) {
-            return deny(ResultCode.DENIED_SCOPE, "DENIED_SCOPE",
-                "Scope is not allowed for this operation")
+            return deny(ResultCode.DENIED_SCOPE, "Scope is not allowed for this operation")
         }
         if (request.resourceType != operation.resourceType) {
-            return deny(ResultCode.DENIED_RESOURCE_TYPE, "DENIED_RESOURCE_TYPE",
-                "Resource type does not match operation")
+            return deny(ResultCode.DENIED_RESOURCE_TYPE, "Resource type does not match operation")
         }
         val adapter = adapterById[operation.adapterId]
-            ?: return deny(ResultCode.DENIED_UNKNOWN_ADAPTER, "DENIED_UNKNOWN_ADAPTER",
-                "Adapter is not registered")
+            ?: return deny(ResultCode.DENIED_UNKNOWN_ADAPTER, "Adapter is not registered")
 
         val capabilityDecision = try {
             capabilityGate.evaluate(operation.id, operation.requiredCapabilities, now)
         } catch (_: Exception) {
-            return deny(ResultCode.DENIED_CAPABILITY, "DENIED_CAPABILITY",
-                "Receiving-platform capability verification failed")
+            return deny(ResultCode.DENIED_CAPABILITY, "Receiving-platform capability verification failed")
         }
         if (!capabilityDecision.allowed) {
-            return deny(ResultCode.DENIED_CAPABILITY, "DENIED_CAPABILITY",
-                "Receiving platform has not verified every required capability")
+            return deny(ResultCode.DENIED_CAPABILITY, "Receiving platform has not verified every required capability")
         }
 
         val decision = try {
             authorization.evaluate(request, now)
         } catch (_: Exception) {
-            return deny(ResultCode.DENIED_AUTHORIZATION, "DENIED_AUTHORIZATION",
-                "Authorization verification failed")
+            return deny(ResultCode.DENIED_AUTHORIZATION, "Authorization verification failed")
         }
         if (!decision.allowed) {
-            return deny(ResultCode.DENIED_AUTHORIZATION, "DENIED_AUTHORIZATION",
-                decision.reason, decision.policyReference)
+            return deny(ResultCode.DENIED_AUTHORIZATION, decision.reason)
         }
         if (operation.approvalRequired) {
             val reference = request.approvalReference
-                ?: return deny(ResultCode.DENIED_APPROVAL, "DENIED_APPROVAL",
-                    "Required approval is missing", decision.policyReference)
+                ?: return deny(ResultCode.DENIED_APPROVAL, "Required approval is missing")
             val approved = try {
                 approvalVerifier.verify(reference, request, decision.policyReference, now)
             } catch (_: Exception) {
                 false
             }
             if (!approved) {
-                return deny(ResultCode.DENIED_APPROVAL, "DENIED_APPROVAL",
-                    "Approval is invalid or unbound", decision.policyReference)
+                return deny(ResultCode.DENIED_APPROVAL, "Approval is invalid or unbound")
             }
         } else if (request.approvalReference != null) {
-            return deny(ResultCode.DENIED_APPROVAL, "DENIED_APPROVAL",
-                "Unexpected approval reference", decision.policyReference)
+            return deny(ResultCode.DENIED_APPROVAL, "Unexpected approval reference")
         }
         if (cancellation.isCancelled()) {
-            return deny(ResultCode.CANCELLED, "CANCELLED",
-                "Cancelled before adapter dispatch", decision.policyReference)
+            return deny(ResultCode.CANCELLED, "Cancelled before adapter dispatch")
         }
 
         val started = AuditEvent(request.requestId, operation.id, adapter.adapterId,
