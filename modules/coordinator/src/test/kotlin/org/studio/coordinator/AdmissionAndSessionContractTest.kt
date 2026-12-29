@@ -127,6 +127,17 @@ fun runAdmissionAndSessionContractTests() {
     check(deferRegistry.open(deferred).code == SessionOpenCode.OPENED)
 
     // Active sessions expire and are removed, not retained as blacklist tombstones.
+    // The admission ticket expires quickly, but its signed session expiry and runtime policy
+    // allow the admitted session to continue after the ticket itself is no longer usable.
+    addTicket("short-admission-ticket", singleUse = false, expiry = now.plusSeconds(5))
+    val shortAdmission = admit("short-admission-ticket")
+    check(shortAdmission.code == TicketAdmissionCode.ACCEPTED)
+    val shortSessionRegistry = EphemeralSessionRegistry(
+        1, Duration.ofMinutes(10), Duration.ofMinutes(30), clock, nano::now
+    )
+    val shortSession = shortSessionRegistry.open(shortAdmission.admission!!).session!!
+    check(shortSession.absoluteExpiresAt.isAfter(claims["short-admission-ticket"]!!.expiresAt))
+
     addTicket("session-a", singleUse = false)
     val registry = EphemeralSessionRegistry(
         1, Duration.ofSeconds(5), Duration.ofMinutes(2), clock, nano::now
