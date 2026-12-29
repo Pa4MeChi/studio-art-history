@@ -17,7 +17,7 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
 - Stateless, runtime-epoch-bound ticket admission with fixed-memory ingress throttling before ticket verification; process-local ephemeral session registry; rejected tickets create no per-ticket state. The trusted ticket issuer and production verifier remain unimplemented.
-- Fixed-memory ingress token bucket, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap. Coordinator requires an active subject-bound session before policy evaluation. Pre-authentication and policy-denied requests do not create per-request durable audit entries; persisted audit records describe transaction start and completion/failure.
+- Fixed-memory ingress token buckets before both ticket verification and coordinator session lookup, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap. Coordinator requires an active subject-bound session before policy evaluation. Pre-authentication, rate-limited and policy-denied requests do not create per-request durable audit entries; persisted audit records describe transaction start and completion/failure.
 - Kotlin/JVM contract tests, including 10,000 unique invalid tickets across source identities, rate-limit-before-verifier behaviour, runtime-epoch rejection, subject-bound sessions, redacted session logging, sequence replay/out-of-order/stale handling, 10,000 sequential requests in a fixed bitmap, and no durable audit for invalid sessions.
 
 ## Security limits
