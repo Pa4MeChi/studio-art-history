@@ -42,7 +42,7 @@ fun runTrustManifestContractTests() {
     val request = OperationRequest(
         "trust-bound-request", "researcher", PrincipalKind.HUMAN,
         "lookup-record", "lookup", "catalogue", "catalogue", "read",
-        now, now.plusSeconds(90), mapOf("record" to "A-1"),
+        "A".repeat(43), 1L, now, now.plusSeconds(90), mapOf("record" to "A-1"),
         "payload".toByteArray()
     )
     val policy = "policy:1"
@@ -59,7 +59,7 @@ fun runTrustManifestContractTests() {
     val backdatedRequest = OperationRequest(
         "backdated-request", "researcher", PrincipalKind.HUMAN,
         "lookup-record", "lookup", "catalogue", "catalogue", "read",
-        now.minusSeconds(120), now.plusSeconds(90), mapOf("record" to "A-1"),
+        "A".repeat(43), 2L, now.minusSeconds(120), now.plusSeconds(90), mapOf("record" to "A-1"),
         "payload".toByteArray()
     )
     val backdatedPayload = ApprovalStatementCodec.encode(
