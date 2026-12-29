@@ -63,7 +63,7 @@ fun interface TicketVerifier {
 }
 
 enum class TicketAdmissionCode {
-    ACCEPTED, MALFORMED, INVALID, NOT_YET_VALID, EXPIRED, WRONG_RUNTIME, WRONG_AUDIENCE,
+    ACCEPTED, RATE_LIMITED, MALFORMED, INVALID, NOT_YET_VALID, EXPIRED, WRONG_RUNTIME, WRONG_AUDIENCE,
     WRONG_PURPOSE, INSUFFICIENT_SCOPE
 }
 
@@ -150,6 +150,7 @@ class RuntimeEpoch private constructor(val value: String) {
 class TicketAdmissionDesk(
     private val verifier: TicketVerifier,
     private val expectedRuntimeEpoch: String,
+    private val ingressLimiter: BoundedIngressLimiter,
     private val clock: Clock = Clock.systemUTC(),
     private val maxTicketBytes: Int = 4096,
     private val maxLifetime: Duration = Duration.ofMinutes(15),
@@ -166,8 +167,12 @@ class TicketAdmissionDesk(
         ticket: AdmissionTicket,
         audience: String,
         purpose: String,
-        requiredScope: String
+        requiredScope: String,
+        trustedSourceIdentity: String
     ): TicketAdmissionResult {
+        if (!ingressLimiter.allow(trustedSourceIdentity)) {
+            return TicketAdmissionResult(TicketAdmissionCode.RATE_LIMITED)
+        }
         val bytes = ticket.bytes()
         if (bytes.isEmpty() || bytes.size > maxTicketBytes ||
             !ADMISSION_ID.matches(audience) || !ADMISSION_ID.matches(purpose) ||
