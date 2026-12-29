@@ -20,10 +20,10 @@ fun runDurableLedgerContractTests() {
     val directory = Files.createTempDirectory("studio-ledger-contract")
     try {
         val replayPath = directory.resolve("replay.log")
-        val first = FileReplayGuard(replayPath, Clock.fixed(now, ZoneOffset.UTC))
+        val first = LegacyFileReplayGuard(replayPath, Clock.fixed(now, ZoneOffset.UTC))
         val id = Identifier("request", "durable-req-01")
         check(first.claimOnce(id, expiry))
-        check(!FileReplayGuard(replayPath, Clock.fixed(now, ZoneOffset.UTC)).claimOnce(id, expiry))
+        check(!LegacyFileReplayGuard(replayPath, Clock.fixed(now, ZoneOffset.UTC)).claimOnce(id, expiry))
 
         val concurrencyPath = directory.resolve("concurrent-replay.log")
         val start = CountDownLatch(1)
@@ -32,7 +32,7 @@ fun runDurableLedgerContractTests() {
             val futures = (1..12).map {
                 pool.submit<Boolean> {
                     start.await()
-                    FileReplayGuard(concurrencyPath, Clock.fixed(now, ZoneOffset.UTC))
+                    LegacyFileReplayGuard(concurrencyPath, Clock.fixed(now, ZoneOffset.UTC))
                         .claimOnce(Identifier("request", "one-winner"), expiry)
                 }
             }
@@ -48,13 +48,13 @@ fun runDurableLedgerContractTests() {
         val recoveryBase = directory.resolve("recovery-base.log")
         val firstRecoveryId = Identifier("request", "recovery-first")
         val secondRecoveryId = Identifier("request", "recovery-second")
-        check(FileReplayGuard(recoveryBase, Clock.fixed(now, ZoneOffset.UTC))
+        check(LegacyFileReplayGuard(recoveryBase, Clock.fixed(now, ZoneOffset.UTC))
             .claimOnce(firstRecoveryId, expiry))
         val firstFrameBytes = Files.readAllBytes(recoveryBase)
         val completeTwoFrame = directory.resolve("recovery-complete.log")
-        check(FileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
+        check(LegacyFileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
             .claimOnce(firstRecoveryId, expiry))
-        check(FileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
+        check(LegacyFileReplayGuard(completeTwoFrame, Clock.fixed(now, ZoneOffset.UTC))
             .claimOnce(secondRecoveryId, expiry))
         val fullBytes = Files.readAllBytes(completeTwoFrame)
         val secondFrame = fullBytes.copyOfRange(firstFrameBytes.size, fullBytes.size)
@@ -64,7 +64,7 @@ fun runDurableLedgerContractTests() {
         cutPoints.forEachIndexed { index, cut ->
             val partialPath = directory.resolve("recovery-partial-$index.log")
             Files.write(partialPath, firstFrameBytes + secondFrame.copyOfRange(0, cut))
-            val recovered = FileReplayGuard(partialPath, Clock.fixed(now, ZoneOffset.UTC))
+            val recovered = LegacyFileReplayGuard(partialPath, Clock.fixed(now, ZoneOffset.UTC))
             check(!recovered.claimOnce(firstRecoveryId, expiry))
             check(recovered.claimOnce(secondRecoveryId, expiry))
         }
@@ -110,7 +110,7 @@ fun runDurableLedgerContractTests() {
         val symlinkChecks = runCatching {
             Files.createSymbolicLink(symlinkPath, symlinkTarget.fileName)
             runCatching {
-                FileReplayGuard(symlinkPath, Clock.fixed(now, ZoneOffset.UTC))
+                LegacyFileReplayGuard(symlinkPath, Clock.fixed(now, ZoneOffset.UTC))
                     .claimOnce(Identifier("request", "symlink-denied"), expiry)
             }.isFailure
         }
@@ -119,16 +119,16 @@ fun runDurableLedgerContractTests() {
         val linkedDirectoryChecks = runCatching {
             Files.createSymbolicLink(linkedDirectory, directory)
             runCatching {
-                FileReplayGuard(linkedDirectory.resolve("ledger.log"))
+                LegacyFileReplayGuard(linkedDirectory.resolve("ledger.log"))
             }.isFailure
         }
         if (linkedDirectoryChecks.isSuccess) check(linkedDirectoryChecks.getOrThrow())
 
-        val reuseAfterExpiry = FileReplayGuard(replayPath, Clock.fixed(now.plusSeconds(121), ZoneOffset.UTC))
+        val reuseAfterExpiry = LegacyFileReplayGuard(replayPath, Clock.fixed(now.plusSeconds(121), ZoneOffset.UTC))
         check(reuseAfterExpiry.claimOnce(id, now.plusSeconds(300)))
 
         val corruptPath = directory.resolve("corrupt-replay.log")
-        check(FileReplayGuard(corruptPath, Clock.fixed(now, ZoneOffset.UTC))
+        check(LegacyFileReplayGuard(corruptPath, Clock.fixed(now, ZoneOffset.UTC))
             .claimOnce(Identifier("request", "corrupt-me"), expiry))
         FileChannel.open(corruptPath, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
             val last = ByteBuffer.allocate(1)
@@ -139,7 +139,7 @@ fun runDurableLedgerContractTests() {
             channel.force(true)
         }
         val corruptRejected = runCatching {
-            FileReplayGuard(corruptPath, Clock.fixed(now, ZoneOffset.UTC))
+            LegacyFileReplayGuard(corruptPath, Clock.fixed(now, ZoneOffset.UTC))
                 .claimOnce(Identifier("request", "must-fail-closed"), expiry)
         }
         check(corruptRejected.isFailure)

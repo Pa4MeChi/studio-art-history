@@ -15,14 +15,15 @@ private class TestNanoClock {
 fun runAdmissionAndSessionContractTests() {
     val now = Instant.parse("2026-12-29T12:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
+    val runtimeEpoch = "AAAAAAAAAAAAAAAAAAAAAA"
     val claims = HashMap<String, TicketClaims>()
     val verifier = TicketVerifier { bytes, _ -> claims[bytes.decodeToString()] }
-    val desk = TicketAdmissionDesk(verifier, clock)
+    val desk = TicketAdmissionDesk(verifier, runtimeEpoch, clock)
 
     fun addTicket(id: String, singleUse: Boolean = true, audience: String = "studio-runtime",
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
                   issued: Instant = now, expiry: Instant = now.plusSeconds(300)) {
-        claims[id] = TicketClaims(id, "issuer-1", "artist-1", audience, purpose,
+        claims[id] = TicketClaims(id, "issuer-1", "artist-1", runtimeEpoch, audience, purpose,
             scopes, issued, expiry, singleUse)
     }
     fun admit(id: String) =
@@ -31,6 +32,11 @@ fun runAdmissionAndSessionContractTests() {
     addTicket("one")
     check(admit("one").code == TicketAdmissionCode.ACCEPTED)
     check(admit("one").code == TicketAdmissionCode.ACCEPTED) // Ticket desk itself is stateless.
+
+    claims["wrong-runtime"] = TicketClaims("wrong-runtime", "issuer-1", "artist-1",
+        "BBBBBBBBBBBBBBBBBBBBBB", "studio-runtime", "lesson-entry", setOf("lesson.read"),
+        now, now.plusSeconds(300), true)
+    check(admit("wrong-runtime").code == TicketAdmissionCode.WRONG_RUNTIME)
 
     addTicket("wrong-audience", audience = "other-runtime")
     check(admit("wrong-audience").code == TicketAdmissionCode.WRONG_AUDIENCE)
@@ -48,8 +54,8 @@ fun runAdmissionAndSessionContractTests() {
 
     val future = TicketAdmissionDesk(
         TicketVerifier { _, _ -> TicketClaims("future", "issuer-1", "artist-1",
-            "studio-runtime", "lesson-entry", setOf("lesson.read"), now.plusSeconds(60),
-            now.plusSeconds(120), false) }, clock
+            runtimeEpoch, "studio-runtime", "lesson-entry", setOf("lesson.read"), now.plusSeconds(60),
+            now.plusSeconds(120), false) }, runtimeEpoch, clock
     )
     check(future.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
         "lesson.read").code == TicketAdmissionCode.NOT_YET_VALID)
@@ -128,27 +134,31 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validate(session.sessionId, "other-runtime", "lesson-entry", "lesson.read") == null)
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
 
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "intruder", 2L).code ==
+        SessionRequestCode.WRONG_SUBJECT)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 2L).code ==
+        SessionRequestCode.ACCEPTED)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
         SessionRequestCode.REPLAY)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", "artist-1", 2L).code ==
         SessionRequestCode.INSUFFICIENT_SCOPE)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 2L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 4L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 4L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 3L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 3L).code ==
         SessionRequestCode.ACCEPTED) // Out-of-order delivery inside the window.
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 3L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 3L).code ==
         SessionRequestCode.REPLAY)
     (5L..10_000L).forEach { sequence ->
         check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry",
-            "lesson.read", sequence).code == SessionRequestCode.ACCEPTED)
+            "lesson.read", "artist-1", sequence).code == SessionRequestCode.ACCEPTED)
     }
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 10_000L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 10_000L).code ==
         SessionRequestCode.REPLAY)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
         SessionRequestCode.TOO_OLD)
 
     addTicket("session-b", singleUse = false)
