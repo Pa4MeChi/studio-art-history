@@ -353,7 +353,8 @@ class VerifiedSignerRegistry private constructor(
     }
     fun approvalKey(keyId: String): PublicKey? = signingKey(keyId, "approval-signing")
     fun signerRecord(keyId: String): TrustSignerRecord? = signerRecords[keyId]
-    fun approvalKeys(): Map<String, PublicKey> = approvalKeys
+    fun approvalKeys(): Map<String, PublicKey> =
+        approvalKeys.filterKeys { signerRecords[it]?.purpose == "approval-signing" }
 
     companion object {
         fun accept(
