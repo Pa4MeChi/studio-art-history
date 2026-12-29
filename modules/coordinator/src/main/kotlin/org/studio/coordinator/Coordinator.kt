@@ -209,7 +209,7 @@ fun interface AuditSink {
 enum class ResultCode {
     COMPLETED, CANCELLED, DENIED_INVALID_REQUEST, DENIED_UNKNOWN_OPERATION, DENIED_UNKNOWN_ADAPTER,
     DENIED_ACTION, DENIED_SCOPE, DENIED_RESOURCE_TYPE, DENIED_AUTHORIZATION, DENIED_APPROVAL,
-    DENIED_AUDIT_UNAVAILABLE, DENIED_CAPABILITY, DENIED_SESSION, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
+    DENIED_AUDIT_UNAVAILABLE, DENIED_CAPABILITY, DENIED_SESSION, DENIED_INGRESS, ADAPTER_FAILED, OUTPUT_LIMIT_EXCEEDED, DEADLINE_EXCEEDED,
     COMPLETED_AUDIT_INCOMPLETE
 }
 
@@ -224,6 +224,7 @@ class Coordinator(
     adapters: List<OperationAdapter>,
     private val authorization: AuthorizationGate,
     private val sessionGate: SessionRequestGate,
+    private val ingressLimiter: BoundedIngressLimiter,
     private val approvalVerifier: ApprovalVerifier,
     private val audit: AuditSink,
     private val capabilityGate: ExecutionCapabilityGate,
@@ -238,7 +239,14 @@ class Coordinator(
         operations.forEach { require(adapterById.containsKey(it.adapterId)) { "Operation references unknown adapter" } }
     }
 
-    fun execute(request: OperationRequest, cancellation: CancellationToken = CancellationToken { false }): CoordinatorResult {
+    fun execute(
+        request: OperationRequest,
+        cancellation: CancellationToken = CancellationToken { false },
+        trustedSourceIdentity: String = "local-runtime"
+    ): CoordinatorResult {
+        if (!ingressLimiter.allow(trustedSourceIdentity)) {
+            return result(ResultCode.DENIED_INGRESS, request, "Ingress rate limit exceeded")
+        }
         val now = clock.instant()
         fun deny(code: ResultCode, detail: String): CoordinatorResult {
             // A denied request is not a completed transaction. Do not create one durable
