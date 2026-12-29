@@ -1,10 +1,10 @@
 # Durable Ledger: Cross-Process Verification, Recovery and Non-Destructive Audit Rotation
 
-**Status:** Stage 5 engineering design and JVM verification plan. The current file-backed replay/audit adapters are still not production-qualified. This document records observed implementation properties, new tests, proposed recovery/rotation protocol and unresolved platform evidence. It does not establish power-loss durability or select a retention period.
+**Status:** Stage 5 engineering design and JVM verification plan. The file-backed audit sink and immutable audit-segment store are not production-qualified. The former per-request replay ledger is now a deprecated migration/reference adapter and is no longer used by the coordinator; active replay protection belongs to the process-local session manager. This document records observed implementation properties, recovery/rotation protocol and unresolved platform evidence. It does not establish power-loss durability or select a retention period.
 
 ## 1. Scope and safety boundary
 
-This investigation covers the file-backed replay guard and redacted audit sink in `modules/coordinator`:
+This investigation covers the legacy file-backed replay adapter, the redacted audit sink and immutable audit segments in `modules/coordinator`:
 
 - cross-process serialization on one local filesystem;
 - append and torn-tail recovery behaviour;
@@ -152,7 +152,11 @@ A hash-linked segment chain detects accidental damage and internal inconsistency
 
 The JVM suite can provide useful evidence for cooperating processes on the CI runner's local filesystem, recovery from deliberately truncated final frames, rejection of complete corruption, POSIX owner-only file permissions and final-component symlink rejection. It cannot prove hardware power-loss durability or cross-platform filesystem security.
 
-The safest immediate decision is to keep replay expiry records rather than rewrite them destructively, keep audit rotation unimplemented until the segment protocol is separately tested, and keep all retention/deletion choices open.
+The safest immediate decision for the legacy adapter is to retain its old records rather than rewrite them destructively, but not to use it for new coordinator requests. The active coordinator uses ephemeral session replay state. Audit rotation is implemented as a candidate immutable-segment protocol but remains unqualified; all audit retention/deletion choices remain open.
+
+## 11.0 Replay-ledger supersession
+
+The former `FileReplayGuard` was renamed `LegacyFileReplayGuard` and marked deprecated. It remains only to preserve migration evidence and test historical cross-process/file-recovery properties. The current `Coordinator` does not use it. The `Arbiter` API no longer accepts a replay-guard dependency. The current flow validates the bearer session and consumes a bounded per-session sequence before invoking Arbiter. Invalid or unauthenticated requests are not written one-by-one to the durable audit sink. See `PREAUTHENTICATION_STATE_AMPLIFICATION_AND_EPHEMERAL_SESSION_RESEARCH_2026-12-29.md` for the current design and limits.
 
 ## 11. Filesystem durability research and implementation update (2026-12-29)
 
