@@ -133,6 +133,7 @@ fun main(args: Array<String>) {
     check(coordinator.execute(request("req-004", action = "delete")).code == ResultCode.DENIED_ACTION)
     check(coordinator.execute(request("req-005", scope = "write")).code == ResultCode.DENIED_SCOPE)
     check(calls.get() == 1)
+    val transactionAuditCount = events.size
 
     val denyCoordinator = Coordinator(
         listOf(operation), listOf(external),
@@ -140,11 +141,11 @@ fun main(args: Array<String>) {
         sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock
     )
     check(denyCoordinator.execute(request("req-006")).code == ResultCode.DENIED_AUTHORIZATION)
-    check(events.size == 2) // Policy denials do not create per-request durable audit entries.
+    check(events.size == transactionAuditCount) // Policy denials do not create per-request durable audit entries.
     repeat(10_000) { i ->
         check(denyCoordinator.execute(request("policy-denied-$i")).code == ResultCode.DENIED_AUTHORIZATION)
     }
-    check(events.size == 2)
+    check(events.size == transactionAuditCount)
     check(calls.get() == 1)
 
     val capabilityDenied = Coordinator(
