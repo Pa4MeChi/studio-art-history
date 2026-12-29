@@ -104,7 +104,7 @@ fun runAdmissionAndSessionContractTests() {
 
     val closeRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2),
         clock, nano::now)
-    val reopened = closeRegistry.open(a.admission!!).session!!
+    val reopened = closeRegistry.open(a.admission).session!!
     check(closeRegistry.closeSubject("artist-1") == 1)
     check(closeRegistry.validate(reopened.sessionId, "studio-runtime", "lesson-entry", "lesson.read") == null)
 

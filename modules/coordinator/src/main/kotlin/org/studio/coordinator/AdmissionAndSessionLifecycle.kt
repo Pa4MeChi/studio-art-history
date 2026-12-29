@@ -239,8 +239,7 @@ class EphemeralSessionRegistry(
                 random.nextBytes(bytes)
                 id = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
             } while (active.containsKey(id))
-            val absoluteDeadline = now + life
-            val view = SessionView(
+                        val view = SessionView(
                 id, claims.subjectId, claims.issuerId, claims.audience, claims.purpose,
                 claims.scopes, wallNow, wallNow.plusNanos(life)
             )
