@@ -8,7 +8,7 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - Exact operation/adapter registry; no caller-selected adapter class, executable path, shell text or URL.
 - Authorization bridge to the Stage 4 `Arbiter` evaluator. Arbiter is a pure policy evaluator; session replay is handled before it by the receiving runtime.
 - Separate mandatory approval-verifier port for operations requiring human approval.
-- Ed25519 signed approval-reference verifier with canonical request binding: request/principal, operation/action, resource/type, scope, policy reference, validity interval, complete bounded arguments and SHA-256 digest of the request payload.
+- Ed25519 signed approval-reference verifier v2 binds request/principal, operation/action, resource/type, scope, policy reference, validity interval, complete bounded arguments, payload digest, session-credential digest and request sequence.
 - Canonical root-signed trust manifests, signer records, generation/predecessor checks, a verified signer registry and a manifest-backed approval-verifier adapter. The included in-memory trust-state store is explicitly test-only and unqualified for rollback resistance.
 - LAD (Liaison & Assurance Desk) capability negotiation, now a mandatory coordinator gate. It checks fresh, exact-platform/runtime evidence for each operation's required capabilities and fails closed for missing, stale, unavailable or rejected evidence.
 - Pre-execution and completion audit-event ports with no payload or credential fields.
@@ -16,7 +16,7 @@ Kotlin/JVM 2.5.0 local request coordinator and controlled external-adapter contr
 - File-backed redacted audit sink with forced writes, bounded records and a SHA-256 hash chain.\n- Candidate immutable audit segment store: one sealed segment per event, domain-separated hash chain, stable cross-process lock, forced temp file, atomic rename only, parent-directory sync, idempotent event IDs, and fail-closed pending-segment recovery.
 - Fixed HTTPS route model and a controlled GET adapter that accepts only configured routes and approved query keys.
 - Bounded request arguments, payload, output and deadlines.
-- Stateless, runtime-epoch-bound ticket admission with fixed-memory ingress throttling before ticket verification; process-local ephemeral session registry; rejected tickets create no per-ticket state. The trusted ticket issuer and production verifier remain unimplemented.
+- Canonical Ed25519 ticket codec/signer/verifier and manifest-backed `admission-ticket-signing` key resolution; fixed-memory ingress throttling before verification; separate ticket and session expiry; process-local ephemeral session registry. Production issuer/private-key custody and runtime-epoch delivery remain unimplemented.
 - Fixed-memory ingress token buckets before both ticket verification and coordinator session lookup, bounded single-use ticket replay window and fixed-size per-session sliding sequence bitmap. Coordinator requires an active subject-bound session before policy evaluation. Pre-authentication, rate-limited and policy-denied requests do not create per-request durable audit entries; persisted audit records describe transaction start and completion/failure.
 - Kotlin/JVM contract tests, including 10,000 unique invalid tickets across source identities, rate-limit-before-verifier behaviour, runtime-epoch rejection, subject-bound sessions, redacted session logging, sequence replay/out-of-order/stale handling, 10,000 sequential requests in a fixed bitmap, and no durable audit for invalid sessions.
 

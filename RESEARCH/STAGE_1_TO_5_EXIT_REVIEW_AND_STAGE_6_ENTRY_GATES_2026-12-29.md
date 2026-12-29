@@ -19,7 +19,9 @@ Evidence:
 
 Principles include structured intent, deterministic policy, approval separate from execution, argv rather than shell strings, explicit filesystem roots, symlink/TOCTOU defence, fail-closed enforcement, default-deny network, bounded execution, redacted audit and explicit platform-enforcement declarations.
 
-**Before Stage 6:** create a requirement-to-implementation-to-test traceability matrix and independently review that Stage 5's coordinator/adapter actually satisfies the specification. Researching Seatbelt, Bubblewrap/seccomp or Windows mechanisms is not implementing an OS sandbox.
+**Recommended v0.1 runtime profile: one process per runtime; 15-minute admission-ticket window; 30-minute idle timeout and 4-hour absolute session cap; require fresh approval/re-authentication for privileged or irreversible actions. These are proposed defaults, not yet wired into a production composition root. They are consistent with common low-risk session guidance; final values should be checked against lesson duration and user experience.
+
+Before Stage 6:** create a requirement-to-implementation-to-test traceability matrix and independently review that Stage 5's coordinator/adapter actually satisfies the specification. Researching Seatbelt, Bubblewrap/seccomp or Windows mechanisms is not implementing an OS sandbox.
 
 **Not established:** OS process isolation, arbitrary filesystem confinement, shell/process execution control or OS-level network egress enforcement.
 
@@ -63,13 +65,13 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 
 ### Implemented in the current candidate
 
-1. Stateless ticket validation through a mandatory verifier port, with bounded input and exact runtime epoch, audience, purpose, scope and validity checks.
-2. A fresh 128-bit process-lifetime runtime epoch. The trusted issuer must sign tickets containing the current epoch; old-epoch tickets are rejected after restart only if the issuer actually binds the epoch.
+1. Canonical Ed25519 admission-ticket codec, signer and verifier, plus manifest-backed purpose-scoped key resolution. The ticket binds issuer, subject, runtime epoch, audience, purpose, scopes, admission expiry and a separate signed session expiry.
+2. A fresh 128-bit process-lifetime runtime epoch. The trusted issuer must sign tickets containing the current epoch; old-epoch tickets are rejected after restart only if the issuer actually binds the epoch. Production issuer/private-key custody and epoch delivery are still absent.
 3. Fixed-memory ingress token buckets run before both ticket verification and coordinator session lookup. Source identity must come from a trusted ingress layer.
 4. A bounded HMAC-indexed in-memory replay window for verified single-use tickets, owned by the receiving session manager.
 5. A bounded process-local active-session registry with monotonic idle/absolute expiry, explicit close/revoke, no expired tombstones and no eviction of live sessions to admit new ones.
 6. A fixed-size per-session sliding sequence bitmap. Duplicate, stale and excessive forward-jump values are rejected without one durable record per request.
-7. Coordinator now requires a bearer session credential and sequence for every operation request. The session gate checks subject, audience, purpose and scope before policy evaluation.
+7. Coordinator requires a bearer session credential and sequence for every operation request. The session gate checks subject, audience, purpose and scope before policy evaluation. Signed approval statement v2 binds the sequence and a digest of the session credential.
 8. Invalid-session, rate-limited and policy-denied failures do not create one durable audit entry per probe.
 9. Arbiter is a pure policy evaluator. The former file replay adapter is retained as deprecated `LegacyFileReplayGuard` for migration comparison only, not wired into Coordinator.
 10. Redacted audit sink and candidate immutable audit segments with forced temporary writes, atomic rename, directory sync and fail-closed recovery.
@@ -89,18 +91,18 @@ Folio provides public plaintext with unkeyed SHA-256 corruption detection and no
 
 | Gate | Required knowledge/action | Current status |
 |---|---|---|
-| Ticket issuer/verifier | Canonical signed format, issuer trust, algorithm allow-list, key rotation/revocation, expiry and runtime-epoch claim. | Verifier port only; production issuer/verifier absent. |
+| Ticket issuer/verifier | Canonical signed format, issuer trust, algorithm allow-list, key rotation/revocation, ticket expiry, session expiry and runtime-epoch claim. | Ed25519 codec/signer/verifier and manifest purpose check implemented; production issuer/private-key custody and epoch delivery absent. |
 | Runtime epoch | Generate at start, provision to trusted issuer, prove old epoch cannot be reused. | Generator and JVM mismatch test; no issuer workflow. |
 | Session credential | Secure delivery/storage, rotation, logout/revoke-all, process ownership and leakage review. | 256-bit bearer ID; no production client/transport custody. |
 | Sequence protocol | Sender counter, concurrency, out-of-order tolerance, retry/overflow rules. | Fixed bitmap and JVM tests; no interoperable wire protocol or load qualification. |
 | Transaction idempotency | Reconcile outcome after response loss without repeating side effects. | Not implemented. |
-| Process topology | Single process/sticky routing or qualified shared session state. | Process-local only. |
+| Process topology | Single process/sticky routing or qualified shared session state. | Decision: one process per runtime for v0.1; multi-process is unsupported and fails closed. |
 | Capacity/rate sizing | Benchmark active sessions, replay window, ticket window, ingress rate and memory. | Test values only. |
 | Audit policy | Consequential events, aggregate counters, retention, export and full-storage response. | Redacted sink/immutable segments; 16 MiB fail-closed ceiling; no retention policy. |
 | Trust root/signer custody | Root provisioning, secure approval signer, rotation/revocation and rollback-resistant TrustStateStore. | Design/contracts; in-memory store test-only and unqualified. |
 | OS sandbox/egress | Implement and independently verify OS-enforced process/filesystem/network boundaries. | Not implemented. |
 | Filesystem durability | Real power-loss, ENOSPC/quota, directory sync, permissions, restore and rollback per filesystem. | JVM fault injection and Ubuntu CI only. |
-| Platform matrix | Qualify Linux, Windows, macOS and Android targets separately, including API28/29 where required. | No physical device or Windows ACL qualification. |
+| Platform crypto/platform matrix | Qualify Linux, Windows, macOS and Android targets separately, including API28/29 where required; select a supported Ed25519 provider. | JDK17 CI only. Android platform `Signature` lists Ed25519 from API33; API28/29 need a separately qualified provider. No physical device or Windows ACL qualification. |
 | Independent review | Threat model, source, crypto, trust boundaries and recovery review. | Not completed. |
 
 ### Legacy-file decision
