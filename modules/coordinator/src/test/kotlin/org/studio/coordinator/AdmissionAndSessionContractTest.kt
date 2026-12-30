@@ -172,6 +172,10 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validate(session.sessionId, "other-runtime", "lesson-entry", "lesson.read") == null)
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
 
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.MODULE, 1L).code ==
+        SessionRequestCode.WRONG_PRINCIPAL_KIND)
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.SERVICE, 1L).code ==
+        SessionRequestCode.WRONG_PRINCIPAL_KIND)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 1L).code ==
         SessionRequestCode.ACCEPTED)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "intruder", PrincipalKind.HUMAN, 2L).code ==
