@@ -98,6 +98,24 @@ fun main(args: Array<String>) {
     val approval = ApprovalVerifier { ref, request, policyRef, _ ->
         ref == "approved-once" && request.operationId == "lookup-record" && policyRef.isNotBlank()
     }
+    val undeclaredEffectAdapter = object : OperationAdapter {
+        override val adapterId: String = "unqualified-adapter"
+        override fun execute(
+            operation: OperationDefinition,
+            request: OperationRequest,
+            context: AdapterContext
+        ) = AdapterResult(byteArrayOf())
+    }
+    val unqualifiedOperation = OperationDefinition(
+        "unqualified-read", undeclaredEffectAdapter.adapterId, "lookup", "catalogue", setOf("read"),
+        true, Duration.ofSeconds(30), 1024
+    )
+    check(runCatching {
+        Coordinator(
+            listOf(unqualifiedOperation), listOf(undeclaredEffectAdapter), gate, sessionGate,
+            operationIngressLimiter, approval, audit, capabilityGate, clock
+        )
+    }.isFailure)
     val coordinator = Coordinator(listOf(operation), listOf(external), gate, sessionGate, operationIngressLimiter, approval, audit, capabilityGate, clock)
 
     fun request(
