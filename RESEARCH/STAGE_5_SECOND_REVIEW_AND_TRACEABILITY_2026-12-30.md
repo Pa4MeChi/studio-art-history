@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-30  
 **Scope:** Public Studio Art History repository, Stage 5 coordinator, admission/session boundary, read-only adapter contract and JVM test evidence.  
-**Review status:** Corrections implemented; exact-head CI and final review required. Stage 5 exit is **not approved** by this record.
+**Review status:** Corrections implemented and the exact code/test commit passed the Stage 5 push workflow; the duplicate Stage 5 PR workflow remains pending. Stage 5 exit is **not approved** by this record.
 
 ## 1. Findings from the first review
 
@@ -16,8 +16,8 @@ The first review of PR #7 identified three implementation defects or unclosed co
 
 ### 2.1 Principal-kind binding
 
-- Admission-ticket canonical format and signature domain are versioned as v2.
-- Signed ticket claims now include `PrincipalKind` (`HUMAN`, `MODULE` or `SERVICE`).
+- Admission-ticket canonical format and signature domain are versioned as v2; v2 rejects the previous v1 encoding without fallback.
+- Signed ticket claims require an explicit `PrincipalKind` (`HUMAN`, `MODULE` or `SERVICE`), encoded with stable explicit wire codes rather than enum ordinals.
 - `EphemeralSessionRegistry` copies the authenticated principal kind into the active `SessionView`.
 - `SessionRequestGate` supplies the request's asserted kind to the registry.
 - `validateRequest` rejects a mismatch with `WRONG_PRINCIPAL_KIND` before consuming the request sequence or reaching policy evaluation.
@@ -38,7 +38,7 @@ This closes the previously identified session-to-request principal-kind substitu
 - `OperationDefinition` has an explicit read-only declaration and rejects a side-effecting definition.
 - `OperationAdapter` defaults to `readOnly = false`; an adapter must explicitly declare read-only behaviour.
 - The fixed HTTPS GET adapter declares itself read-only.
-- Coordinator construction requires both the operation and its bound adapter to declare read-only behaviour.
+- Coordinator construction requires both the operation and its bound adapter to declare read-only behaviour. The adapter interface defaults to `readOnly = false`, so an unqualified adapter is rejected.
 - Tests reject both a side-effecting operation definition and an adapter lacking an explicit read-only declaration.
 
 This is an application contract over trusted registered code, not a sandbox against a malicious or dishonest adapter implementation. No side-effecting adapter is approved for v0.1.
@@ -112,10 +112,21 @@ The v0.1 operation boundary is read-only. The fixed HTTPS GET adapter remains di
 | User residual-risk acceptance | Blocking for Stage 5 exit |
 | Stage 6 entry | Not approved |
 
-## 7. Review conclusion
+## 7. Exact-code CI evidence
 
-The first three implementation findings have been addressed in the current candidate and given targeted regression tests. The fixes do not turn the prototype into a production-qualified security boundary.
+The corrected code and tests are at commit `a7e604f8044f599082dc580b64f063119b782552`.
 
-Stage 5 remains **OPEN** until exact-head CI passes, the corrected code is reviewed again, the requirement traceability and residual-risk record are complete, and the independent Stage 1 review plus explicit residual-risk acceptance are resolved. Stage 6 remains closed.
+- Stage 5 push workflow run **52648983870**: completed successfully.
+- Stage 3 pull-request workflow run **52648986829**: completed successfully.
+- Stage 4 pull-request workflow run **52648986779**: completed successfully.
+- Stage 5 pull-request workflow run **52648986676**: pending at the time of this record; the Stage 5 push run above executed the same code/test commit.
+
+The Stage 5 push log confirms the pinned Kotlin compiler archive checksum, Kotlin/JVM 2.5.0, Temurin JDK 17.0.21.1, Java 17 compilation, and PASS for signed approval, trust manifest, LAD, ticket admission/session, immutable audit segments, durable ledger, pinned HTTPS transport and coordinator contract tests. The added principal-kind, read-only adapter and output-propagation regression tests ran as part of the coordinator suite. Existing deprecation warnings are from retained historical `LegacyFileReplayGuard` tests; they did not fail the run.
+
+## 8. Review conclusion
+
+The first three implementation findings have been addressed in the candidate and covered by targeted regression tests. The exact corrected code/test commit passed the Stage 5 push workflow. The fixes do not turn the prototype into a production-qualified security boundary.
+
+Stage 5 remains **OPEN**. The Stage 5 PR workflow is still pending, and independent Stage 1 security review plus explicit residual-risk acceptance remain unresolved. The requirement traceability and residual-risk record are documented here, but the risks have not been accepted. Stage 6 remains closed.
 
 No merge to the construction base or default branch is authorised by this record.
