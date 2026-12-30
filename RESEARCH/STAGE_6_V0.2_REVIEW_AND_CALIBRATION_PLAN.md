@@ -30,8 +30,8 @@ Review AH09:
 - Are instructions accessible and assessable?
 - Does the scoring rubric reward learner independence without imposing one rigid teaching style?
 
-### D. Second human scorer
-Independently score a sample of model outputs using the frozen rubric and source pack. Record disagreements, reasons and adjudication; do not conceal disagreement inside an average.
+### D. Independent readers and second scorers
+Readers independently assess the same item, source pack, answer key and rubric. Where model outputs later exist, scorers independently assess a shared sample. Record each reader's reasoning, evidence and score profile. A second reader is not a mechanism for forcing a single authorised interpretation.
 
 ## 3. Calibration procedure
 
@@ -41,9 +41,11 @@ Independently score a sample of model outputs using the frozen rubric and source
 4. Compare item-by-item and claim-by-claim.
 5. Record the exact disputed wording and evidence.
 6. Revise the item only after recording the disagreement; preserve the earlier version and explain the change.
-7. Repeat until the item has a stable acceptable-answer range. If disagreement persists, mark the item ambiguous and exclude it from aggregate scoring rather than pretending consensus.
+7. Preserve unresolved disagreement as a research result. Where an item has multiple defensible readings, record the range, the evidence supporting each and the conditions under which each is acceptable. If disagreement materially affects scoring, report separate score profiles or mark the affected dimension/item non-comparable; do not force a unanimous answer or conceal the disagreement in an average.
+8. Distinguish factual disagreement, source disagreement, interpretive plurality, rubric ambiguity and differences in disciplinary method. These are not the same problem and should not be collapsed.
+9. Revisit an item when new evidence appears, but preserve the earlier item, criteria, evidence pack, scores and date as a historical record. Publish a dated addendum or new benchmark version; explain what changed, why, and which prior results are affected. Do not silently rewrite old scores under new evidence.
 
-No single numerical agreement threshold is preselected before the first human calibration; the reviewers should report raw agreement and disagreement categories, and the project should set any threshold transparently after seeing the pilot.
+No universal agreement threshold or unanimity requirement is imposed. Report raw agreements and disagreements, score distributions, reasons and unresolved positions. The objective is transparent and reproducible disagreement, not artificial consensus.
 
 ## 4. Ambiguity probes for the nine items
 
@@ -57,7 +59,21 @@ No single numerical agreement threshold is preselected before the first human ca
 - **AH08:** Do readers agree that all false premises are corrected without the answer introducing a new unsupported certainty?
 - **AH09:** Do educators agree that the performance criteria are assessable while allowing more than one valid teaching exercise?
 
-## 5. Current completion state
+## 5. Open-ended research and versioned criteria
+
+The benchmark is a research instrument, not a tribunal whose purpose is to settle historical debate permanently. A thesis, article, annotated source study or documented critique may propose a different interpretation. Such work should be evaluated for evidence, method, reasoning, disclosure of uncertainty and engagement with contrary material, not for conformity to a single institutional voice.
+
+The core scoring dimensions and critical-error definitions should remain stable within a benchmark version so that results can be compared fairly. New information does not silently alter an old version. Instead:
+- preserve the original source pack, prompt, rubric and results;
+- record the new source and its provenance, date, method and limitations;
+- determine which claims and items it affects;
+- issue a dated addendum or new version with a change log;
+- re-score affected items separately under the new version where justified;
+- retain both old and new results, making the version difference explicit.
+
+Criteria may evolve, but changes must be explicit, reasoned, versioned and traceable. No score is eternal, and no disagreement is erased merely because a later version adopts a different working position.
+
+## 6. Current completion state
 
 - First-pass desk evidence audits AH01–AH09: complete.
 - Corrected v0.2 candidate: prepared.
