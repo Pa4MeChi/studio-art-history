@@ -28,7 +28,7 @@ fun runAdmissionAndSessionContractTests() {
     fun addTicket(id: String, singleUse: Boolean = true, audience: String = "studio-runtime",
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
                   issued: Instant = now, expiry: Instant = now.plusSeconds(300)) {
-        claims[id] = TicketClaims(id, "issuer-1", "artist-1", PrincipalKind.HUMAN, runtimeEpoch, audience, purpose,
+        claims[id] = TicketClaims(id, "issuer-1", "artist-1", runtimeEpoch, audience, purpose,
             scopes, issued, expiry, issued.plusSeconds(3600), singleUse)
     }
     fun admit(id: String) =
@@ -174,7 +174,7 @@ fun runAdmissionAndSessionContractTests() {
 
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 1L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "intruder", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "intruder", PrincipalKind.HUMAN, 2L).code ==
         SessionRequestCode.WRONG_SUBJECT)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 2L).code ==
         SessionRequestCode.ACCEPTED)
@@ -253,7 +253,7 @@ fun runAdmissionAndSessionContractTests() {
     val tightDesk = TicketAdmissionDesk(
         TicketVerifier { _, _ ->
             verifiedCount++
-            TicketClaims("limited", "issuer-1", "artist-1", PrincipalKind.HUMAN, runtimeEpoch, "studio-runtime",
+            TicketClaims("limited", "issuer-1", "artist-1", runtimeEpoch, "studio-runtime",
                 "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), now.plusSeconds(3600), false)
         },
         runtimeEpoch, BoundedIngressLimiter(1.0, 1.0, 1.0, 1.0, 4), clock
