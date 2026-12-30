@@ -21,6 +21,19 @@ private const val MAX_ADMISSION_TICKET_REFERENCE = 4096
 private const val MAX_ADMISSION_TICKET_FIELD = 256
 private const val MAX_ADMISSION_TICKET_SCOPES = 32
 
+private fun principalKindCode(kind: PrincipalKind): Int = when (kind) {
+    PrincipalKind.HUMAN -> 1
+    PrincipalKind.MODULE -> 2
+    PrincipalKind.SERVICE -> 3
+}
+
+private fun principalKindFromCode(code: Int): PrincipalKind = when (code) {
+    1 -> PrincipalKind.HUMAN
+    2 -> PrincipalKind.MODULE
+    3 -> PrincipalKind.SERVICE
+    else -> throw IllegalArgumentException("Unknown admission principal kind")
+}
+
 /** Canonical, bounded binary encoding for signed admission claims. */
 object AdmissionTicketCodec {
     fun encode(claims: TicketClaims): ByteArray {
@@ -41,7 +54,7 @@ object AdmissionTicketCodec {
             writeInstant(out, claims.expiresAt)
             writeInstant(out, claims.sessionExpiresAt)
             out.writeBoolean(claims.singleUse)
-            out.writeByte(claims.principalKind.ordinal)
+            out.writeByte(principalKindCode(claims.principalKind))
         }
         return bytes.toByteArray().also {
             require(it.size in 1..MAX_ADMISSION_TICKET_PAYLOAD) {
@@ -74,9 +87,7 @@ object AdmissionTicketCodec {
         val expiresAt = readInstant(input)
         val sessionExpiresAt = readInstant(input)
         val singleUse = input.readBoolean()
-        val principalKindOrdinal = input.readUnsignedByte()
-        val principalKind = PrincipalKind.values().getOrNull(principalKindOrdinal)
-            ?: throw IllegalArgumentException("Unknown admission principal kind")
+        val principalKind = principalKindFromCode(input.readUnsignedByte())
         require(input.available() == 0) { "Trailing admission ticket bytes" }
         val claims = TicketClaims(
             ticketId, issuerId, subjectId, runtimeEpoch, audience, purpose,
