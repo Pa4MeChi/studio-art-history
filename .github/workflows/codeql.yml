@@ -1,4 +1,4 @@
-name: CodeQL Java security analysis
+name: CodeQL Java source analysis (Kotlin coordinator excluded)
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: codeql-${{ github.ref }}
+  group: codeql-java-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   analyze:
-    name: CodeQL Java modules (Kotlin excluded)
+    name: CodeQL Java modules only
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -29,30 +29,39 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Initialize CodeQL for Java-only source paths
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Initialize CodeQL for Java
         uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
-          languages: java-kotlin
-          build-mode: none
-          config: |
-            paths:
-              - modules/common-types/src/main/java
-              - modules/chronicle/src/main/java
-              - modules/folio/src/main/java
-              - modules/arbiter/src/main/java
+          languages: java
+          build-mode: manual
           queries: security-extended
 
-      - name: Analyze and upload Java results
-        id: codeql_analyze
+      # CodeQL 4.39.3's Kotlin extractor rejects the project's pinned Kotlin 2.5.0
+      # compiler (it supports versions below 2.4.30). Do not spoof or downgrade
+      # the project compiler. This run deliberately compiles Java modules only.
+      - name: Compile and test Java contract modules under CodeQL tracing
+        run: |
+          sh scripts/test-stage3.sh
+          sh scripts/test-stage4.sh
+          OUT=$(mktemp -d)
+          trap 'rm -rf "$OUT"' EXIT HUP INT TERM
+          mkdir -p "$OUT/common" "$OUT/chronicle" "$OUT/folio" "$OUT/arbiter"
+          find modules/common-types/src/main/java -name '*.java' -print > "$OUT/common.txt"
+          find modules/chronicle/src/main/java -name '*.java' -print > "$OUT/chronicle.txt"
+          find modules/folio/src/main/java -name '*.java' -print > "$OUT/folio.txt"
+          find modules/arbiter/src/main/java -name '*.java' -print > "$OUT/arbiter.txt"
+          javac --release 17 -d "$OUT/common" @"$OUT/common.txt"
+          javac --release 17 -cp "$OUT/common" -d "$OUT/chronicle" @"$OUT/chronicle.txt"
+          javac --release 17 -cp "$OUT/common" -d "$OUT/folio" @"$OUT/folio.txt"
+          javac --release 17 -cp "$OUT/common:$OUT/chronicle:$OUT/folio" -d "$OUT/arbiter" @"$OUT/arbiter.txt"
+
+      - name: Analyze and upload Java CodeQL results
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
-          category: /language:java-kotlin-java-modules
-
-      - name: Preserve SARIF result briefly for independent inspection
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: codeql-java-sarif
-          path: ${{ steps.codeql_analyze.outputs.sarif-output }}
-          if-no-files-found: warn
-          retention-days: 5
+          category: /language:java
