@@ -51,7 +51,7 @@ fun runTrustManifestContractTests() {
     val ticketClaims = TicketClaims(
         "admission-ticket-01", ticketKeyId, "researcher", runtimeEpoch,
         "studio-runtime", "session-open", setOf("lesson.read"),
-        now.minusSeconds(1), now.plusSeconds(120), now.plusSeconds(3600), true
+        now.minusSeconds(1), now.plusSeconds(120), now.plusSeconds(3600), true, PrincipalKind.HUMAN
     )
     val signedTicket = SignedAdmissionTicketSigner.issue(ticketClaims, ticketKeyId, ticketIssuer.private)
     val ticketVerifier = ManifestBackedAdmissionTicketVerifier { firstRegistry }
@@ -75,7 +75,7 @@ fun runTrustManifestContractTests() {
     val wrongPurposeClaims = TicketClaims(
         "approval-key-as-ticket", "approval-2026-a", "researcher", runtimeEpoch,
         "studio-runtime", "session-open", setOf("lesson.read"),
-        now.minusSeconds(1), now.plusSeconds(120), now.plusSeconds(3600), true
+        now.minusSeconds(1), now.plusSeconds(120), now.plusSeconds(3600), true, PrincipalKind.HUMAN
     )
     val wrongPurposeTicket = SignedAdmissionTicketSigner.issue(
         wrongPurposeClaims, "approval-2026-a", approvalOld.private
