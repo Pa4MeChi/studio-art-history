@@ -31,7 +31,8 @@ jobs:
             -e GITHUB_AUTH_TOKEN \
             ghcr.io/ossf/scorecard:v5.7.0 \
             --repo=github.com/Pa4MeChi/studio-art-history \
-            --format=json > scorecard-results.json
+            --format=json \
+            --show-details > scorecard-results.json
 
       - name: Preserve machine-readable result briefly
         if: always()
