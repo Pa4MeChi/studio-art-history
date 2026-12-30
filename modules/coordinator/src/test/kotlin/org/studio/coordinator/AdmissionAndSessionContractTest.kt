@@ -29,7 +29,7 @@ fun runAdmissionAndSessionContractTests() {
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
                   issued: Instant = now, expiry: Instant = now.plusSeconds(300)) {
         claims[id] = TicketClaims(id, "issuer-1", "artist-1", runtimeEpoch, audience, purpose,
-            scopes, issued, expiry, issued.plusSeconds(3600), singleUse)
+            scopes, issued, expiry, issued.plusSeconds(3600), singleUse, PrincipalKind.HUMAN)
     }
     fun admit(id: String) =
         desk.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read", "trusted-test-ingress")
@@ -59,7 +59,7 @@ fun runAdmissionAndSessionContractTests() {
 
     claims["wrong-runtime"] = TicketClaims("wrong-runtime", "issuer-1", "artist-1",
         "BBBBBBBBBBBBBBBBBBBBBB", "studio-runtime", "lesson-entry", setOf("lesson.read"),
-        now, now.plusSeconds(300), now.plusSeconds(3600), true)
+        now, now.plusSeconds(300), now.plusSeconds(3600), true, PrincipalKind.HUMAN)
     check(admit("wrong-runtime").code == TicketAdmissionCode.WRONG_RUNTIME)
 
     addTicket("wrong-audience", audience = "other-runtime")
@@ -79,7 +79,7 @@ fun runAdmissionAndSessionContractTests() {
     val future = TicketAdmissionDesk(
         TicketVerifier { _, _ -> TicketClaims("future", "issuer-1", "artist-1",
             runtimeEpoch, "studio-runtime", "lesson-entry", setOf("lesson.read"), now.plusSeconds(60),
-            now.plusSeconds(120), now.plusSeconds(3600), false) }, runtimeEpoch,
+            now.plusSeconds(120), now.plusSeconds(3600), false, PrincipalKind.HUMAN) }, runtimeEpoch,
         BoundedIngressLimiter(10.0, 1.0, 10.0, 1.0, 8), clock
     )
     check(future.admit(AdmissionTicket(byteArrayOf(1)), "studio-runtime", "lesson-entry",
@@ -258,7 +258,7 @@ fun runAdmissionAndSessionContractTests() {
         TicketVerifier { _, _ ->
             verifiedCount++
             TicketClaims("limited", "issuer-1", "artist-1", runtimeEpoch, "studio-runtime",
-                "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), now.plusSeconds(3600), false)
+                "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), now.plusSeconds(3600), false, PrincipalKind.HUMAN)
         },
         runtimeEpoch, BoundedIngressLimiter(1.0, 1.0, 1.0, 1.0, 4), clock
     )
