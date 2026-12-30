@@ -41,7 +41,7 @@ fun runAdmissionAndSessionContractTests() {
     )
     check(AdmissionTicketCodec.decode(AdmissionTicketCodec.encode(moduleClaims)).principalKind == PrincipalKind.MODULE)
     val moduleAdmission = VerifiedAdmission(moduleClaims)
-    val moduleRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock, nanoTime = nano::now)
+    val moduleRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock)
     val moduleSession = moduleRegistry.open(moduleAdmission).session!!
     check(moduleSession.principalKind == PrincipalKind.MODULE)
     check(moduleRegistry.validateRequest(
