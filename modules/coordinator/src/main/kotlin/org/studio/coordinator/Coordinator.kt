@@ -82,7 +82,8 @@ class OperationDefinition(
     val approvalRequired: Boolean,
     val timeout: Duration,
     val maxOutputBytes: Int,
-    requiredCapabilities: Set<String> = setOf("coordinator.request-boundary")
+    requiredCapabilities: Set<String> = setOf("coordinator.request-boundary"),
+    val readOnly: Boolean = true
 ) {
     val allowedScopes: Set<String> = Collections.unmodifiableSet(LinkedHashSet(allowedScopes))
     val requiredCapabilities: Set<String> = Collections.unmodifiableSet(LinkedHashSet(requiredCapabilities))
@@ -98,6 +99,7 @@ class OperationDefinition(
         this.requiredCapabilities.forEach { require(it.matches(Regex("[a-z0-9][a-z0-9._:-]{0,95}"))) }
         require(!timeout.isNegative && !timeout.isZero && timeout <= Duration.ofMinutes(5))
         require(maxOutputBytes in 1..MAX_INPUT_BYTES)
+        require(readOnly) { "Stage 5 v0.1 coordinator permits read-only operations only" }
     }
 }
 
@@ -129,7 +131,7 @@ class EphemeralSessionRequestGate(
     override fun validate(request: OperationRequest): SessionRequestCode =
         sessions.validateRequest(
             request.sessionCredential(), audience, purpose, request.scope,
-            request.principalId, request.sequence
+            request.principalId, request.principalKind, request.sequence
         ).code
 }
 
@@ -213,11 +215,18 @@ enum class ResultCode {
     COMPLETED_AUDIT_INCOMPLETE
 }
 
-data class CoordinatorResult(
+class CoordinatorResult(
     val code: ResultCode,
     val requestId: String?,
-    val detail: String
-)
+    val detail: String,
+    output: ByteArray? = null
+) {
+    private val outputBytes: ByteArray? = output?.clone()
+    fun output(): ByteArray? = outputBytes?.clone()
+
+    override fun toString(): String =
+        "CoordinatorResult(code=$code, requestId=$requestId, detail=$detail, output=[${outputBytes?.size ?: 0} bytes])"
+}
 
 class Coordinator(
     operations: List<OperationDefinition>,
@@ -368,11 +377,11 @@ class Coordinator(
             return result(ResultCode.COMPLETED_AUDIT_INCOMPLETE, request,
                 "Operation returned; completion audit could not be recorded. Do not retry automatically.")
         }
-        return result(ResultCode.COMPLETED, request, "Operation completed")
+        return result(ResultCode.COMPLETED, request, "Operation completed", output.bytes())
     }
 
     private fun safeAudit(event: AuditEvent): Boolean = try { audit.append(event) } catch (_: Exception) { false }
 
-    private fun result(code: ResultCode, request: OperationRequest, detail: String) =
-        CoordinatorResult(code, request.requestId, detail)
+    private fun result(code: ResultCode, request: OperationRequest, detail: String, output: ByteArray? = null) =
+        CoordinatorResult(code, request.requestId, detail, output)
 }
