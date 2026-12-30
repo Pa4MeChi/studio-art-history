@@ -85,6 +85,12 @@ fun main(args: Array<String>) {
     }
     val events = mutableListOf<AuditEvent>()
     val audit = AuditSink { events.add(it); true }
+    check(runCatching {
+        OperationDefinition(
+            "write-record", external.adapterId, "write", "catalogue", setOf("write"),
+            true, Duration.ofSeconds(30), 1024, readOnly = false
+        )
+    }.isFailure)
     val operation = OperationDefinition(
         "lookup-record", external.adapterId, "lookup", "catalogue", setOf("read"),
         true, Duration.ofSeconds(30), 1024
@@ -117,6 +123,10 @@ fun main(args: Array<String>) {
     val firstOperationRequest = request("req-001")
     val completed = coordinator.execute(firstOperationRequest)
     check(completed.code == ResultCode.COMPLETED)
+    check(completed.output()?.decodeToString() == "record metadata")
+    val returnedOutput = completed.output()!!
+    returnedOutput[0] = 0
+    check(completed.output()?.decodeToString() == "record metadata")
     check(calls.get() == 1)
     check(events.size == 2)
 
