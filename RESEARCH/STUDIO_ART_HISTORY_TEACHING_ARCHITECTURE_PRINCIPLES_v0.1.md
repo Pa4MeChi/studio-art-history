@@ -87,7 +87,24 @@ This is a research hypothesis, not a settled conclusion. Investigation should av
 
 The question should be tested through region-specific sources and separate chronologies.
 
-## 9. Scope boundary
+## 9. Open-ended inheritance and public inquiry
+
+The same core doctrine should be inherited by future Studio namesakes, including Fra, as a recognisable and versioned intellectual inheritance rather than as a personality cult, dynasty or claim of institutional infallibility. The inheritance is a commitment to evidence care, intellectual honesty, protected inquiry, preservation of disagreement, transparent correction and the right to revisit conclusions when new information appears.
+
+The working metaphor **“Publivesity”** may be used creatively to describe an open, public-facing space for continuing inquiry and thesis writing. It is a coined project expression, not a claim that The Studio is an accredited public university, awards recognised degrees or possesses university authority. Any future academic or institutional status must be described accurately and separately.
+
+The Studio should offer a route for thesis-like investigations, source studies, counter-arguments and documented proposals. A thesis need not secure unanimous agreement to be valuable. Its quality should be judged through the clarity of its question, evidence provenance, method, reasoning, engagement with contrary evidence, uncertainty disclosure and preservation of the record. A conclusion may remain contested while the investigation remains valuable.
+
+For every future namesake, preserve the distinction between:
+- stable core principles inherited across versions;
+- current evidence and provisional interpretations;
+- contested positions and minority readings;
+- corrections prompted by new evidence;
+- historical records of earlier versions and decisions.
+
+Accumulation, preservation and presentation remain open-ended. New evidence may change an interpretation, but it must not erase the record of what was previously known, believed, disputed or omitted. The system should be able to show what changed, when, why and on whose evidence.
+
+## 10. Scope boundary
 
 This note informs future teaching design and research. It does not:
 - add items to the Stage 6 v0.2 benchmark;
