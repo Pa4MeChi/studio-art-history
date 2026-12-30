@@ -130,3 +130,83 @@ The first three implementation findings have been addressed in the candidate and
 Stage 5 remains **OPEN**. The duplicate Stage 5 PR workflow was cancelled, although the exact-code Stage 5 push workflow passed. Independent Stage 1 security review plus explicit residual-risk acceptance remain unresolved. The requirement traceability and residual-risk record are documented here, but the risks have not been accepted. Stage 6 remains closed.
 
 No merge to the construction base or default branch is authorised by this record.
+
+
+## 9. Automated independent assessment evidence — 2026-12-30
+
+These are independent automated assessments, not a human security audit. They provide useful partial evidence but do not satisfy the outstanding independent Stage 1 execution-boundary review.
+
+### 9.1 OpenSSF Scorecard
+
+The final repository-level Scorecard CLI assessment used OpenSSF Scorecard **v5.7.0**, run **52664293396**, against the public repository's default branch at commit `d66493eaf20ac6ef034b70b8e9616025004c61de`. The workflow used a read-only GitHub token, did not publish results to the Scorecard API, and preserved the JSON report as a short-lived Actions artifact.
+
+- Aggregate score: **2.7 / 10**.
+- Strong check: Vulnerabilities **10/10**, with zero existing vulnerabilities detected by this Scorecard check.
+- Branch Protection: **4/10**.
+- Code Review: **0/10**.
+- License: **0/10**; no license file was detected on the scanned default branch.
+- Security Policy: **0/10**; no security policy file was detected on the scanned default branch.
+- Dependency Update Tool: **0/10**.
+- SAST: **0/10**.
+- Fuzzing: **0/10**.
+- CII Best Practices and Contributors: **0/10**.
+- Maintained: **0/10** because the repository was created within the previous 90 days.
+- Packaging, CI-Tests, Dangerous-Workflow, Pinned-Dependencies, Signed-Releases and Token-Permissions were reported as not scored/not applicable for the scanned default-branch state; these are not zero scores.
+
+Important scope distinction: the default branch was still the earlier foundation baseline and did not contain the Stage 5 candidate workflows or its security-policy file. Therefore this 2.7 score is a repository/default-branch hygiene baseline, not a score of the Stage 5 coordinator implementation. It highlights work needed on the default branch before making broad open-source maturity claims.
+
+A separate experimental Scorecard Action run on the Stage 5 pull-request checkout (run **52663565923**) produced **6.3 / 10**, with 10/10 for token permissions, dangerous workflow patterns, pinned dependencies, binary artifacts and the vulnerability check; 4/10 for security policy; and zero for license, dependency update tooling, SAST and fuzzing. That run reported the local checkout as `file://.` with commit `unknown`, and used the experimental pull-request trigger. It is retained only as a provisional candidate-branch snapshot, not as the canonical repository score. An earlier push-trigger attempt was rejected because the Scorecard Action itself only supports the default branch; the final repository-level assessment therefore used the version-pinned Scorecard CLI.
+
+### 9.2 GitHub CodeQL
+
+The first full manual CodeQL attempt used CodeQL Action **v4.39.3** / CodeQL CLI **2.27.7** and the repository's Kotlin/JVM **2.5.0** compiler. Extraction stopped with an explicit compatibility diagnostic: Kotlin 2.5.0 is too recent for that CodeQL bundle, which currently supports Kotlin versions below 2.4.30. This was a scanner compatibility limitation, not a detected source vulnerability. The failed attempt produced no valid full-language analysis and must not be counted as a pass.
+
+The workflow was then narrowed transparently to Java-only source paths, excluding the Kotlin coordinator rather than downgrading the project's compiler or pretending the Kotlin code had been scanned.
+
+- Exact candidate commit: `5125c622c3475c88381b6b8a8228519939efc791`.
+- CodeQL push run **52664293398**: completed successfully.
+- CodeQL pull-request run **52664300204**: completed successfully.
+- Query suite: `security-extended`.
+- Build mode: `none`, restricted to the main Java source paths in `common-types`, `chronicle`, `folio` and `arbiter`.
+- SARIF confirms four Java source files were extracted and **zero CodeQL findings** were returned for that scoped analysis.
+- The SARIF report was uploaded to GitHub code scanning and preserved as Actions artifact **18203838760** (five-day retention).
+
+The CodeQL diagnostics explicitly state that no usable Gradle/Maven build tool was found. As a result, the Java analysis used the system JDK and inferred external dependencies from Java package names instead of obtaining precise dependency information from a build. This is a source-level, buildless analysis of the four listed Java files, not a fully built dependency-aware analysis.
+
+**Not scanned by this successful CodeQL result:** the Kotlin Stage 5 coordinator and its Kotlin source files. Kotlin 2.5.0 remains outside the supported version range of the pinned CodeQL bundle used in this run. No Android API28/29 runtime analysis was performed.
+
+### 9.3 What the automated results establish
+
+- Scorecard supplies an external automated assessment of repository security practices. It is not a review of the coordinator's correctness, trust model, replay design or execution boundary.
+- CodeQL found no results in the four Java source files included in the successful analysis. This does not establish that the Kotlin coordinator is free of vulnerabilities.
+- The Scorecard default-branch result and experimental candidate-branch snapshot have different scopes and must not be compared as if they were the same scan.
+- Neither tool establishes production key custody, rollback resistance, physical durability, platform isolation, hard cancellation, Android compatibility or safe side-effecting behaviour.
+- These results qualify as **partial independent automated review evidence only**. They do not replace a competent human review of Stage 1 execution-boundary assumptions, identity, trust provisioning, recovery and threat-model completeness.
+
+## 10. Explicit residual-risk disposition — pending user decision
+
+Recommended disposition: accept the documented residual risks **only for the non-deployed v0.1 research and contract-testing prototype**, while keeping Stage 5 open. This is not approval for production deployment, real user-data processing, production-security claims, Android/Windows/macOS support claims, side-effecting operations or multi-process operation.
+
+The following remain explicitly excluded from v0.1 claims:
+
+1. Production ticket issuance, private-key custody, approval-signing custody and runtime-epoch provisioning.
+2. Rollback-resistant trust state, independently anchored audit provenance and production recovery ceremonies.
+3. Kotlin coordinator CodeQL coverage while Kotlin 2.5.0 remains unsupported by the selected CodeQL bundle.
+4. Precise Java dependency/build analysis until a supported build-tool model is available.
+5. Android API28/29, Windows and macOS runtime/security qualification.
+6. Physical power-loss durability, storage exhaustion and filesystem/locking qualification.
+7. OS-enforced process/filesystem isolation and network egress control.
+8. Hard cancellation of blocked socket writes.
+9. Production audit retention, export, deletion, privacy-preserving actor/session correlation and independent provenance.
+10. Exactly-once semantics or any side-effecting operation.
+11. Multi-process session sharing.
+
+The independent Stage 1 human review remains unresolved and blocking for Stage 5 exit. Automated Scorecard and CodeQL results do not close that gate.
+
+**User acceptance status: PENDING.** The recommendation above and the exact proposed acceptance wording below are not an acceptance on the user's behalf.
+
+Proposed acceptance wording for the user to approve:
+
+> I accept the documented residual risks of the Studio Art History Stage 5 v0.1 research prototype, strictly within its stated limitations. This acceptance does not authorise production deployment, processing real user data, production-security claims, unsupported platform claims, side-effecting operations, multi-process operation or abandonment of independent security review. Stage 5 remains open until the independent Stage 1 review requirement is resolved.
+
+No Stage 5 gate is closed by this assessment record, and Stage 6 remains closed.
