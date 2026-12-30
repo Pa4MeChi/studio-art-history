@@ -1,7 +1,8 @@
 # Stage 6 — S6-03A Benchmark Evidence Validation v0.1
 **Started:** 2026-12-30  
+**First-pass audit completion:** 2026-12-31  
 **Branch:** `research/stage-6-art-history-evaluation-v0.1`  
-**Status:** In progress. AH01-P01 audited; AH02–AH09 not yet audited. The original pilot benchmark remains unchanged pending completion of all nine audits.
+**Status:** All nine pilot items AH01-P01 through AH09-P01 have received first-pass evidence audits. Follow-up corrections, source-register reconciliation, evidence snapshots, independent specialist review and human ambiguity calibration remain open. The original pilot benchmark remains unchanged pending those follow-up steps.
 
 ## Purpose and governing rule
 Audit every factual, interpretive and methodological claim in each of the nine existing pilot items against the actual cited source material. Preserve gaps and disagreements. Do not award evidential credit to a plausible statement unsupported by the available source pack.
