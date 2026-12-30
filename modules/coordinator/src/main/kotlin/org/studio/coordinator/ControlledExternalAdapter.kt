@@ -70,6 +70,7 @@ class ControlledExternalAdapter(
 ) : OperationAdapter {
     private val routesByOperation = Collections.unmodifiableMap(LinkedHashMap(routesByOperation))
     override val adapterId: String = "controlled-external-v1"
+    override val readOnly: Boolean = true
 
     init {
         require(this.routesByOperation.isNotEmpty())
