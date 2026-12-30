@@ -59,13 +59,21 @@ Art history remains the principal teaching subject. When relevant, it may be ill
 
 These layers are invoked only when they help answer the art-historical question. They are not mandatory additions to every lesson.
 
-## 6. Evidence discipline for missing or contested information
+## 6. Protected inquiry into under-recorded lives and contested knowledge
+
+Fine Arts research must not close its inquiry merely because a subject is uncomfortable, marginalised, poorly represented in conventional curricula or difficult to fit within an established canon. Research into nuns, convents and nunneries should include their lived histories and changing roles in society: devotional and intellectual life, education, literacy, artistic production and patronage, property and labour, community networks, institutional authority, and relations with surrounding lay society. Questions about masculinity, gender hierarchy and social power should be investigated through period-specific evidence rather than assumed as a single timeless pattern.
+
+A work's inclusion in a museum, curriculum, canon or catalogue is itself a historical act of selection and classification. The system should be able to examine accepted, permitted, ignored, rejected, lost and later-recovered information sets, while identifying who made each decision, when, under what institutional conditions and on what evidence. It must distinguish documented exclusion, editorial selection, changing scholarly fashion, archival loss, access restrictions, preservation priorities and deliberate suppression. An incomplete or selective record is a reason to investigate, not a licence to invent motive.
+
+A future case study may examine Cennino Cennini and the textual history and reception of *Il Libro dell'Arte*: manuscript witnesses, copyists, editors, translators, publishers, cataloguers, institutional custodians and later critics. The question should be which craft knowledge was transmitted, selected, altered, omitted, disputed or newly valued at each stage. Do not presume that an omission proves intentional suppression; trace the evidence and the actors.
+
+## 7. Evidence discipline for missing or contested information
 
 A record's absence does not by itself prove deliberate suppression. Possible explanations include loss, non-recording, cataloguing conventions, restricted access, preservation priorities, institutional interest, genuine ignorance or deliberate exclusion. Treat intentional suppression as a hypothesis requiring positive evidence and competing explanations.
 
 The system should preserve rejected, superseded, marginalised and disputed claims where they are historically relevant, while clearly marking their status and the evidence for or against them. It must not present a theory of suppression as fact merely because a record is incomplete.
 
-## 7. Renaissance and authorship research lens
+## 8. Renaissance and authorship research lens
 
 A proposed research question is whether Renaissance-era changes can be studied not only through style and political chronology, but also through changes in the institutions and practices that created, recorded, authenticated, circulated and preserved knowledge and cultural objects.
 
@@ -79,7 +87,7 @@ This is a research hypothesis, not a settled conclusion. Investigation should av
 
 The question should be tested through region-specific sources and separate chronologies.
 
-## 8. Scope boundary
+## 9. Scope boundary
 
 This note informs future teaching design and research. It does not:
 - add items to the Stage 6 v0.2 benchmark;
