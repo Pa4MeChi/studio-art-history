@@ -208,3 +208,57 @@ The independent Stage 1 human review remains unresolved and blocking for Stage 5
 > I accept the documented residual risks of the Studio Art History Stage 5 v0.1 research prototype, strictly within its stated limitations. This acceptance does not authorise production deployment, processing real user data, production-security claims, unsupported platform claims, side-effecting operations, multi-process operation or abandonment of independent security review. Stage 5 remains open until the independent Stage 1 review requirement is resolved.
 
 The user additionally confirmed that **both Stage 1 and Stage 5 independent human reviews must eventually be performed**. The accepted risk disposition is limited to the v0.1 research prototype. It does not substitute for either independent review, authorise production use, or close Stage 5. Stage 6 remains closed pending the independent-review gate and a formal Stage 5 exit assessment.
+
+
+## 11. User decision amendment: provisional research progression and Stage 6 entry — 2026-12-30
+
+This section records the user's subsequent decision and supersedes earlier statements in this report that Stage 6 must remain closed pending independent review. It does not erase the historical gate findings or represent either independent review as completed.
+
+### 11.1 Amended declaration
+
+The user confirms the following disposition:
+
+> I accept the documented residual risks of the “Studio Art History” Stage 5 v0.1 research prototype, strictly within its stated limitations. This acceptance does not authorise production deployment, processing real user data, production-security claims, unsupported platform claims, side-effecting operations or multi-process operation. It does not waive or abandon the requirement for independent security review.
+>
+> Stage 1 and Stage 5 remain partially open with respect to their outstanding independent human reviews and any resulting findings. For the limited purpose of maintaining the integrity, continuity and health of the research investigation, the user provisionally closes the Stage 5 research-prototype workstream for sequencing purposes and authorises commencement of Stage 6. This is a provisional administrative progression decision, not a formal Stage 1 or Stage 5 security exit approval, and it does not certify the prototype as secure or production-ready.
+>
+> Independent reviews of both Stage 1 and Stage 5 remain required and must eventually be performed. Findings from those reviews may require reopening earlier work, correcting implementation or documentation, and revising the Stage 6 evaluation conclusions.
+
+### 11.2 Gate status after amendment
+
+| Area | Status |
+|---|---|
+| Stage 5 v0.1 residual-risk disposition | Accepted within documented limitations |
+| Stage 5 implementation contract tests | Exact-code CI evidence recorded; not a security certification |
+| Stage 1 independent human review | Outstanding |
+| Stage 5 independent human review | Outstanding |
+| Formal Stage 1 security exit | Not granted |
+| Formal Stage 5 security exit | Not granted |
+| Stage 5 research sequencing disposition | Provisionally closed for progression only |
+| Stage 6 research entry | Authorised by user on 2026-12-30 |
+| Production deployment / real user data | Not authorised |
+| Side-effecting operations / multi-process operation | Not authorised |
+
+### 11.3 Stage 6 scope and guardrails
+
+Stage 6 may now begin as a non-production research and evaluation stage. Its purpose is to evaluate candidate model behaviour against defined real-world art-history tasks, with explicit evidence, reproducible prompts and inputs, scoring criteria, failure analysis and human review.
+
+Stage 6 must not:
+- treat model outputs as authoritative historical facts without source verification;
+- use real user personal data;
+- introduce production deployment or unsupported platform claims;
+- expand Stage 5's read-only operation boundary or enable side-effecting operations;
+- imply that independent Stage 1 or Stage 5 review has occurred;
+- silently treat model evaluation success as proof of execution-boundary security.
+
+Stage 6 should establish a benchmark set, task taxonomy, source-grounding rules, evaluation protocol, scoring rubric, reproducibility record and error taxonomy before making comparative model claims. Candidate model or service selection must account for cost; no paid API, subscription, cloud billing or external reviewer expenditure is authorised by this Stage 6 entry decision.
+
+### 11.4 Independent review cost and reviewer-development idea
+
+The user has not authorised expenditure on a commercial audit. A quoted price such as ₹30,000 is not a universal or independently validated rate, and no commercial review is commissioned by this decision. The project should first pursue qualified volunteer/community peer review and transparent review requests, without assuming a response. The future idea of an Open Review Laboratory on the user's GitHub profile is retained as a separate prospective project; no repository or public request is created by this record.
+
+The user also authorises research into the practical skills, tools, methods and equipment required to conduct rigorous independent GitHub reviews. This research must distinguish automated analysis, peer review and specialist security audits, and must not claim that the project contributors can independently certify work they helped author.
+
+**Decision date:** 2026-12-30.  
+**Decision authority:** Explicit user instruction in the project conversation.  
+**Effect:** Stage 6 research may commence under the constraints above. Both independent human reviews remain outstanding.
