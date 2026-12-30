@@ -190,6 +190,8 @@ data class AdapterContext(val deadline: Instant, private val cancellation: Cance
 
 interface OperationAdapter {
     val adapterId: String
+    /** Adapters must explicitly declare read-only behaviour; the default is not trusted. */
+    val readOnly: Boolean get() = false
     fun execute(operation: OperationDefinition, request: OperationRequest, context: AdapterContext): AdapterResult
 }
 
@@ -245,7 +247,13 @@ class Coordinator(
     init {
         require(operationById.size == operations.size) { "Duplicate operation ID" }
         require(adapterById.size == adapters.size) { "Duplicate adapter ID" }
-        operations.forEach { require(adapterById.containsKey(it.adapterId)) { "Operation references unknown adapter" } }
+        operations.forEach {
+            val adapter = adapterById[it.adapterId]
+                ?: throw IllegalArgumentException("Operation references unknown adapter")
+            require(it.readOnly && adapter.readOnly) {
+                "Stage 5 v0.1 permits only operations bound to explicitly read-only adapters"
+            }
+        }
     }
 
     fun execute(
