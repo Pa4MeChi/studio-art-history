@@ -61,7 +61,7 @@ This is an application contract over trusted registered code, not a sandbox agai
 | Trust root and signer lifecycle | Canonical signed trust manifest, purpose-separated registry and rotation/revocation contracts | Implemented and JVM-tested as contracts | Production root provisioning/custody, recovery ceremony, rollback-resistant store and trusted epoch delivery absent |
 | Platform enforcement | LAD evidence gate | Implemented and JVM-tested | No Android API28/29, Windows or macOS qualification |
 | Stage 1 independent security review | Research and implementation records | Unresolved / blocking for Stage 5 exit | Independent review of execution boundary, identity, trust and recovery still required |
-| Stage 1–5 residual-risk acceptance | This record | Documented, not accepted | User must explicitly accept or reject the residual-risk profile before Stage 5 exit |
+| Stage 1–5 residual-risk acceptance | This record and explicit user decision dated 2026-12-30 | Accepted strictly within the stated v0.1 limitations | Acceptance does not close Stage 5 or waive either independent review |
 
 ## 4. v0.1 security boundary and excluded claims
 
@@ -109,7 +109,7 @@ The v0.1 operation boundary is read-only. The fixed HTTPS GET adapter remains di
 | OS sandbox and network egress enforcement | Exclude those security claims; remain open |
 | Hard cancellation | Exclude hard-cancellation claims; remain open |
 | Independent Stage 1 review | Blocking for Stage 5 exit |
-| User residual-risk acceptance | Blocking for Stage 5 exit |
+| User residual-risk acceptance | Accepted on 2026-12-30 within the stated limitations; does not close Stage 5 |
 | Stage 6 entry | Not approved |
 
 ## 7. Exact-code CI evidence
@@ -127,7 +127,7 @@ The Stage 5 push log confirms the pinned Kotlin compiler archive checksum, Kotli
 
 The first three implementation findings have been addressed in the candidate and covered by targeted regression tests. The exact corrected code/test commit passed the Stage 5 push workflow. The fixes do not turn the prototype into a production-qualified security boundary.
 
-Stage 5 remains **OPEN**. The duplicate Stage 5 PR workflow was cancelled, although the exact-code Stage 5 push workflow passed. Independent Stage 1 security review plus explicit residual-risk acceptance remain unresolved. The requirement traceability and residual-risk record are documented here, but the risks have not been accepted. Stage 6 remains closed.
+Stage 5 remains **OPEN**. The duplicate Stage 5 PR workflow was cancelled, although the exact-code Stage 5 push workflow passed. The user accepted the documented residual risks on 2026-12-30, strictly within the stated v0.1 limitations. Independent Stage 1 and Stage 5 human security reviews remain outstanding. The requirement traceability and residual-risk record are documented here, but the risks have not been accepted. Stage 6 remains closed.
 
 No merge to the construction base or default branch is authorised by this record.
 
@@ -183,9 +183,9 @@ The CodeQL diagnostics explicitly state that no usable Gradle/Maven build tool w
 - Neither tool establishes production key custody, rollback resistance, physical durability, platform isolation, hard cancellation, Android compatibility or safe side-effecting behaviour.
 - These results qualify as **partial independent automated review evidence only**. They do not replace a competent human review of Stage 1 execution-boundary assumptions, identity, trust provisioning, recovery and threat-model completeness.
 
-## 10. Explicit residual-risk disposition — pending user decision
+## 10. Explicit residual-risk disposition
 
-Recommended disposition: accept the documented residual risks **only for the non-deployed v0.1 research and contract-testing prototype**, while keeping Stage 5 open. This is not approval for production deployment, real user-data processing, production-security claims, Android/Windows/macOS support claims, side-effecting operations or multi-process operation.
+The user explicitly accepted the documented residual risks on **2026-12-30**, only for the non-deployed v0.1 research and contract-testing prototype, while keeping Stage 5 open. This is not approval for production deployment, real user-data processing, production-security claims, Android/Windows/macOS support claims, side-effecting operations or multi-process operation.
 
 The following remain explicitly excluded from v0.1 claims:
 
@@ -203,10 +203,8 @@ The following remain explicitly excluded from v0.1 claims:
 
 The independent Stage 1 human review remains unresolved and blocking for Stage 5 exit. Automated Scorecard and CodeQL results do not close that gate.
 
-**User acceptance status: PENDING.** The recommendation above and the exact proposed acceptance wording below are not an acceptance on the user's behalf.
-
-Proposed acceptance wording for the user to approve:
+**User acceptance status: ACCEPTED on 2026-12-30.** The user approved the following exact statement:
 
 > I accept the documented residual risks of the Studio Art History Stage 5 v0.1 research prototype, strictly within its stated limitations. This acceptance does not authorise production deployment, processing real user data, production-security claims, unsupported platform claims, side-effecting operations, multi-process operation or abandonment of independent security review. Stage 5 remains open until the independent Stage 1 review requirement is resolved.
 
-No Stage 5 gate is closed by this assessment record, and Stage 6 remains closed.
+The user additionally confirmed that **both Stage 1 and Stage 5 independent human reviews must eventually be performed**. The accepted risk disposition is limited to the v0.1 research prototype. It does not substitute for either independent review, authorise production use, or close Stage 5. Stage 6 remains closed pending the independent-review gate and a formal Stage 5 exit assessment.
