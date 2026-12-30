@@ -142,6 +142,7 @@ fun main(args: Array<String>) {
     val completed = coordinator.execute(firstOperationRequest)
     check(completed.code == ResultCode.COMPLETED)
     check(completed.output()?.decodeToString() == "record metadata")
+    check(!completed.toString().contains("record metadata"))
     val returnedOutput = completed.output()!!
     returnedOutput[0] = 0
     check(completed.output()?.decodeToString() == "record metadata")
