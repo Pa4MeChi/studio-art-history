@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - construction/stage-5-coordinator-adapter-v0.1
+  pull_request:
+    branches:
+      - construction/art-history-foundation-v0.1
 
 permissions:
   contents: read
