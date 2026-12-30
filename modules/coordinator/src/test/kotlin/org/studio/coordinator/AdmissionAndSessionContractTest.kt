@@ -28,7 +28,7 @@ fun runAdmissionAndSessionContractTests() {
     fun addTicket(id: String, singleUse: Boolean = true, audience: String = "studio-runtime",
                   purpose: String = "lesson-entry", scopes: Set<String> = setOf("lesson.read"),
                   issued: Instant = now, expiry: Instant = now.plusSeconds(300)) {
-        claims[id] = TicketClaims(id, "issuer-1", "artist-1", runtimeEpoch, audience, purpose,
+        claims[id] = TicketClaims(id, "issuer-1", "artist-1", PrincipalKind.HUMAN, runtimeEpoch, audience, purpose,
             scopes, issued, expiry, issued.plusSeconds(3600), singleUse)
     }
     fun admit(id: String) =
@@ -172,31 +172,31 @@ fun runAdmissionAndSessionContractTests() {
     check(registry.validate(session.sessionId, "other-runtime", "lesson-entry", "lesson.read") == null)
     check(registry.validate(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin") == null)
 
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 1L).code ==
         SessionRequestCode.ACCEPTED)
     check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "intruder", 2L).code ==
         SessionRequestCode.WRONG_SUBJECT)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 2L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 1L).code ==
         SessionRequestCode.REPLAY)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", "artist-1", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.admin", "artist-1", PrincipalKind.HUMAN, 2L).code ==
         SessionRequestCode.INSUFFICIENT_SCOPE)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 2L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 2L).code ==
         SessionRequestCode.REPLAY)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 4L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 4L).code ==
         SessionRequestCode.ACCEPTED)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 3L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 3L).code ==
         SessionRequestCode.ACCEPTED) // Out-of-order delivery inside the window.
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 3L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 3L).code ==
         SessionRequestCode.REPLAY)
     (5L..10_000L).forEach { sequence ->
         check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry",
-            "lesson.read", "artist-1", sequence).code == SessionRequestCode.ACCEPTED)
+            "lesson.read", "artist-1", PrincipalKind.HUMAN, sequence).code == SessionRequestCode.ACCEPTED)
     }
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 10_000L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 10_000L).code ==
         SessionRequestCode.REPLAY)
-    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", 1L).code ==
+    check(registry.validateRequest(session.sessionId, "studio-runtime", "lesson-entry", "lesson.read", "artist-1", PrincipalKind.HUMAN, 1L).code ==
         SessionRequestCode.TOO_OLD)
 
     addTicket("session-b", singleUse = false)
@@ -253,7 +253,7 @@ fun runAdmissionAndSessionContractTests() {
     val tightDesk = TicketAdmissionDesk(
         TicketVerifier { _, _ ->
             verifiedCount++
-            TicketClaims("limited", "issuer-1", "artist-1", runtimeEpoch, "studio-runtime",
+            TicketClaims("limited", "issuer-1", "artist-1", PrincipalKind.HUMAN, runtimeEpoch, "studio-runtime",
                 "lesson-entry", setOf("lesson.read"), now, now.plusSeconds(60), now.plusSeconds(3600), false)
         },
         runtimeEpoch, BoundedIngressLimiter(1.0, 1.0, 1.0, 1.0, 4), clock
