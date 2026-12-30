@@ -43,7 +43,7 @@ class TicketClaims(
     val expiresAt: Instant,
     val sessionExpiresAt: Instant,
     val singleUse: Boolean,
-    val principalKind: PrincipalKind = PrincipalKind.HUMAN
+    val principalKind: PrincipalKind
 ) {
     val scopes: Set<String> = immutableTicketScopes(scopes)
     init {
