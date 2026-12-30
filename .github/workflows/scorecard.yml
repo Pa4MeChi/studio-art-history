@@ -1,4 +1,4 @@
-name: OpenSSF Scorecard repository assessment
+name: OpenSSF Scorecard repository and candidate assessment
 
 on:
   push:
@@ -19,11 +19,16 @@ jobs:
   scorecard:
     name: OpenSSF Scorecard assessment
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
-      - name: Run pinned OpenSSF Scorecard CLI against the public repository
+      - name: Check out candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Assess repository default branch (remote checks)
         env:
           GITHUB_AUTH_TOKEN: ${{ github.token }}
         run: |
@@ -31,14 +36,23 @@ jobs:
             -e GITHUB_AUTH_TOKEN \
             ghcr.io/ossf/scorecard:v5.7.0 \
             --repo=github.com/Pa4MeChi/studio-art-history \
-            --format=json \
-            --show-details > scorecard-results.json
+            --format=json --show-details > scorecard-remote-results.json
 
-      - name: Preserve machine-readable result briefly
+      - name: Assess checked-out candidate tree (local checks)
+        run: |
+          docker run --rm --pull=always \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -w /repo \
+            ghcr.io/ossf/scorecard:v5.7.0 \
+            --local=/repo --format=json --show-details > scorecard-local-results.json
+
+      - name: Preserve machine-readable results briefly
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: openssf-scorecard-results
-          path: scorecard-results.json
+          path: |
+            scorecard-remote-results.json
+            scorecard-local-results.json
           if-no-files-found: warn
           retention-days: 5
