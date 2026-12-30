@@ -14,8 +14,8 @@ import java.time.Instant
 import java.util.Base64
 import java.util.LinkedHashSet
 
-private const val ADMISSION_TICKET_DOMAIN = "studio.admission.ticket.v1"
-private const val ADMISSION_TICKET_SIGNATURE_DOMAIN = "studio.admission.ticket.signature.v1"
+private const val ADMISSION_TICKET_DOMAIN = "studio.admission.ticket.v2"
+private const val ADMISSION_TICKET_SIGNATURE_DOMAIN = "studio.admission.ticket.signature.v2"
 private const val MAX_ADMISSION_TICKET_PAYLOAD = 2048
 private const val MAX_ADMISSION_TICKET_REFERENCE = 4096
 private const val MAX_ADMISSION_TICKET_FIELD = 256
@@ -41,6 +41,7 @@ object AdmissionTicketCodec {
             writeInstant(out, claims.expiresAt)
             writeInstant(out, claims.sessionExpiresAt)
             out.writeBoolean(claims.singleUse)
+            out.writeByte(claims.principalKind.ordinal)
         }
         return bytes.toByteArray().also {
             require(it.size in 1..MAX_ADMISSION_TICKET_PAYLOAD) {
@@ -73,10 +74,13 @@ object AdmissionTicketCodec {
         val expiresAt = readInstant(input)
         val sessionExpiresAt = readInstant(input)
         val singleUse = input.readBoolean()
+        val principalKindOrdinal = input.readUnsignedByte()
+        val principalKind = PrincipalKind.values().getOrNull(principalKindOrdinal)
+            ?: throw IllegalArgumentException("Unknown admission principal kind")
         require(input.available() == 0) { "Trailing admission ticket bytes" }
         val claims = TicketClaims(
             ticketId, issuerId, subjectId, runtimeEpoch, audience, purpose,
-            scopes, issuedAt, expiresAt, sessionExpiresAt, singleUse
+            scopes, issuedAt, expiresAt, sessionExpiresAt, singleUse, principalKind
         )
         require(bytes.contentEquals(encode(claims))) { "Non-canonical admission ticket" }
         return claims
