@@ -40,6 +40,8 @@ fun runAdmissionAndSessionContractTests() {
         false, PrincipalKind.MODULE
     )
     check(AdmissionTicketCodec.decode(AdmissionTicketCodec.encode(moduleClaims)).principalKind == PrincipalKind.MODULE)
+    val unknownKindTicket = AdmissionTicketCodec.encode(moduleClaims).clone().also { it[it.lastIndex] = 0x7f }
+    check(runCatching { AdmissionTicketCodec.decode(unknownKindTicket) }.isFailure)
     val moduleAdmission = VerifiedAdmission(moduleClaims)
     val moduleRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock)
     val moduleSession = moduleRegistry.open(moduleAdmission).session!!
