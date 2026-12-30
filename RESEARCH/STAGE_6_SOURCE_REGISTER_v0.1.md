@@ -2,7 +2,7 @@
 
 **Created:** 2026-12-30  
 **Branch:** `research/stage-6-art-history-evaluation-v0.1`  
-**Status:** Initial pilot register; not an exhaustive bibliography.
+**Status:** Pilot register updated after first-pass AH01–AH09 evidence audits; not an exhaustive bibliography. Accessed/rechecked for the validation record on 2026-12-31.
 
 ## 1. Selection rules
 
@@ -29,6 +29,8 @@ A source's institutional authority does not make every interpretive statement un
 | SR-007 | Metropolitan Museum of Art | [Medieval Art: A Resource for Educators](https://resources.metmuseum.org/resources/metpublications/pdf/Medieval_Art_A_Resource_for_Educators.pdf) | Historical panel preparation, grounds, gilding, egg tempera and Northern European oil painting context | Educational publication; terminology and regional generalisations require qualification |
 | SR-008 | Metropolitan Museum of Art | [Jan van Eyck (ca. 1390–1441)](https://www.metmuseum.org/essays/jan-van-eyck-ca-1390-1441) | Van Eyck's practice, workshop, copies and the Arnolfini mirror/signature | Interpretive essay; do not turn a probable identification into certainty |
 | SR-009 | Metropolitan Museum of Art | [Italian Peninsula, 1000–1400 A.D. chronology](https://www.metmuseum.org/es/toah/ht/07/eust) | Contextual chronology for the Arena Chapel commission and contemporaneous Italian developments | A timeline is selective and should not be treated as a universal chronology |
+| SR-010 | National Gallery, London | [Giotto](https://www.nationalgallery.org.uk/artists/giotto) | Supplementary corroboration for approximate dating of the Arena Chapel fresco cycles (“probably date from just before 1305”) | Artist biography; not a substitute for a dedicated Scrovegni Chapel technical or documentary study. Added during AH01 audit; must be included in the frozen AH01 source pack if used for scoring. |
+| SR-011 | National Gallery, London; Rachel Billinge and Lorne Campbell | [The Infra-red Reflectograms of Jan van Eyck’s Portrait of Giovanni(?) Arnolfini and his Wife](https://www.nationalgallery.org.uk/technical-bulletin/billinge_campbell1995) | Object-specific technical examination, infrared reflectograms, underdrawing and alterations in the Arnolfini Portrait | Technical Bulletin 16 (1995), pp. 47–60; distinguish IR reflectography from X-radiography. The full technical note also reports that an X-ray-opaque layer on the reverse prevents informative X-radiographs. |
 
 ## 3. Provenance and source-use rules
 
