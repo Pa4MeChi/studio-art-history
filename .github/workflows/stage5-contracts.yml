@@ -1,0 +1,32 @@
+name: Stage 5 Kotlin coordinator contracts
+
+on:
+  push:
+    branches:
+      - construction/stage-5-coordinator-adapter-v0.1
+  pull_request:
+    branches:
+      - construction/art-history-foundation-v0.1
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage5-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stage5-kotlin-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile Java contracts and Kotlin coordinator contracts
+        run: sh scripts/test-stage5.sh

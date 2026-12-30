@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Studio Art History mark</title>
+<desc id="desc">An open folio framed by a classical arch, with a small pigment circle and a fine brush stroke.</desc>
+<defs>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4ead8"/><stop offset="1" stop-color="#d9c6a9"/></linearGradient>
+  <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9b7357"/><stop offset="1" stop-color="#59483c"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="112" fill="#263d38"/>
+<path d="M92 414V226a164 164 0 0 1 328 0v188" fill="none" stroke="#c6a77e" stroke-width="18"/>
+<path d="M130 414V230a126 126 0 0 1 252 0v184" fill="none" stroke="#f0e5d3" stroke-width="8" opacity=".85"/>
+<path d="M256 202c-43-26-84-31-126-17v174c42-13 83-8 126 18 43-26 84-31 126-18V185c-42-14-83-9-126 17Z" fill="url(#paper)" stroke="#6d5948" stroke-width="9" stroke-linejoin="round"/>
+<path d="M256 202v175" stroke="#8b7057" stroke-width="7"/>
+<path d="M148 218c31-8 61-3 88 12M148 248c31-8 61-3 88 12M148 278c31-8 61-3 88 12M276 230c27-15 57-20 88-12M276 260c27-15 57-20 88-12M276 290c27-15 57-20 88-12" fill="none" stroke="#9a8269" stroke-width="5" stroke-linecap="round"/>
+<circle cx="352" cy="118" r="28" fill="#bd805e" stroke="#f0e5d3" stroke-width="7"/>
+<path d="M112 432h288" stroke="#c6a77e" stroke-width="8" stroke-linecap="round"/>
+<path d="M382 104l29-33 15 14-32 28" fill="none" stroke="#e5d1b3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

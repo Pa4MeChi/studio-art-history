@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - construction/art-history-foundation-v0.1
+      - main
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  contract-tests:
+  stage4-security-contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
