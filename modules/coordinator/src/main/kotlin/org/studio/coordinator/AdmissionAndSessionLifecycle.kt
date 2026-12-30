@@ -42,7 +42,8 @@ class TicketClaims(
     val issuedAt: Instant,
     val expiresAt: Instant,
     val sessionExpiresAt: Instant,
-    val singleUse: Boolean
+    val singleUse: Boolean,
+    val principalKind: PrincipalKind = PrincipalKind.HUMAN
 ) {
     val scopes: Set<String> = immutableTicketScopes(scopes)
     init {
@@ -213,6 +214,7 @@ enum class SessionOpenCode { OPENED, EXPIRED_ADMISSION, CAPACITY_REACHED, REPLAY
 class SessionView internal constructor(
     val sessionId: String,
     val subjectId: String,
+    val principalKind: PrincipalKind,
     val issuerId: String,
     val audience: String,
     val purpose: String,
@@ -222,7 +224,7 @@ class SessionView internal constructor(
 ) {
     /** The session ID is a bearer credential and must not leak through ordinary logging. */
     override fun toString(): String =
-        "SessionView(subjectId=$subjectId, issuerId=$issuerId, audience=$audience, " +
+        "SessionView(subjectId=$subjectId, principalKind=$principalKind, issuerId=$issuerId, audience=$audience, " +
             "purpose=$purpose, scopes=$scopes, createdAt=$createdAt, " +
             "absoluteExpiresAt=$absoluteExpiresAt, sessionCredential=[REDACTED])"
 }
@@ -304,7 +306,7 @@ class SlidingSequenceWindow(
 }
 
 enum class SessionRequestCode {
-    ACCEPTED, INVALID_SESSION, EXPIRED, WRONG_SUBJECT, WRONG_AUDIENCE, WRONG_PURPOSE,
+    ACCEPTED, INVALID_SESSION, EXPIRED, WRONG_SUBJECT, WRONG_PRINCIPAL_KIND, WRONG_AUDIENCE, WRONG_PURPOSE,
     INSUFFICIENT_SCOPE, INVALID_SEQUENCE, REPLAY, TOO_OLD, FORWARD_JUMP
 }
 
@@ -380,7 +382,7 @@ class EphemeralSessionRegistry(
                 id = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
             } while (active.containsKey(id))
             val view = SessionView(
-                id, claims.subjectId, claims.issuerId, claims.audience, claims.purpose,
+                id, claims.subjectId, claims.principalKind, claims.issuerId, claims.audience, claims.purpose,
                 claims.scopes, wallNow, wallNow.plusNanos(life)
             )
             active[id] = Entry(view, now, life, now, SlidingSequenceWindow(sequenceWindowWidth, maxSequenceJump))
@@ -416,6 +418,7 @@ class EphemeralSessionRegistry(
         purpose: String,
         requiredScope: String,
         expectedSubjectId: String,
+        expectedPrincipalKind: PrincipalKind,
         sequence: Long
     ): SessionRequestResult {
         if (!SESSION_ID.matches(sessionId)) return SessionRequestResult(SessionRequestCode.INVALID_SESSION)
@@ -429,6 +432,7 @@ class EphemeralSessionRegistry(
             }
             val view = entry.view
             if (view.subjectId != expectedSubjectId) return SessionRequestResult(SessionRequestCode.WRONG_SUBJECT)
+            if (view.principalKind != expectedPrincipalKind) return SessionRequestResult(SessionRequestCode.WRONG_PRINCIPAL_KIND)
             if (view.audience != audience) return SessionRequestResult(SessionRequestCode.WRONG_AUDIENCE)
             if (view.purpose != purpose) return SessionRequestResult(SessionRequestCode.WRONG_PURPOSE)
             if (requiredScope !in view.scopes) return SessionRequestResult(SessionRequestCode.INSUFFICIENT_SCOPE)
