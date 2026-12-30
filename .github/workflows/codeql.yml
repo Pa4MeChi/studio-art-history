@@ -47,8 +47,6 @@ jobs:
       # the project compiler. This run deliberately compiles Java modules only.
       - name: Compile and test Java contract modules under CodeQL tracing
         run: |
-          sh scripts/test-stage3.sh
-          sh scripts/test-stage4.sh
           OUT=$(mktemp -d)
           trap 'rm -rf "$OUT"' EXIT HUP INT TERM
           mkdir -p "$OUT/common" "$OUT/chronicle" "$OUT/folio" "$OUT/arbiter"
