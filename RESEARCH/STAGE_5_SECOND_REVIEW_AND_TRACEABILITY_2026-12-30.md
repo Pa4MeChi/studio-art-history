@@ -108,7 +108,7 @@ The v0.1 operation boundary is read-only. The fixed HTTPS GET adapter remains di
 | Audit retention/export and provenance | Exclude production audit claims; remain open |
 | OS sandbox and network egress enforcement | Exclude those security claims; remain open |
 | Hard cancellation | Exclude hard-cancellation claims; remain open |
-| Independent Stage 1 review | Blocking for Stage 5 exit |
+| Independent Stage 1 and Stage 5 human reviews | Blocking for Stage 5 exit |
 | User residual-risk acceptance | Accepted on 2026-12-30 within the stated limitations; does not close Stage 5 |
 | Stage 6 entry | Not approved |
 
