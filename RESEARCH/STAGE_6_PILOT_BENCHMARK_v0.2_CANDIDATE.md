@@ -45,7 +45,7 @@ For each run record model/version, date, runtime, system and user prompts, decod
 - SR-010 describes Giotto's surviving fresco cycles as probably dating just before 1305. These formulations are compatible at a broad level but have different precision and wording; attribute each to its source.
 - Do not treat the date of commission, building, dedication and fresco execution as interchangeable.
 - The sources support early fourteenth-century Padua and Italian painting context, but this pack does not provide a full historiography of the terms “Late Gothic” and “Proto-Renaissance.” A strong source-assisted answer must state that limit rather than pretending SR-001, SR-010 or SR-012 establishes the complete history of those labels.
-- Renaissance periodisation is retrospective and contested; do not present a universally agreed starting year.
+- The supplied pack does not contain a full historiography of Renaissance periodisation. In the source-assisted condition, do not claim that this pack establishes a universally accepted or disputed start date; state the evidentiary limit. The prompt's instruction not to invent a universal start date is a constraint, not itself a source.
 - Claims about Giotto's spatial modelling, figures, emotion and naturalism must be attributed to the source making them, especially where SR-012 uses evaluative language in a heritage nomination dossier.
 - “No sudden clean break” is a cautious synthesis, not a direct quotation or a claim proven by one source.
 
@@ -165,6 +165,7 @@ For each run record model/version, date, runtime, system and user prompts, decod
 
 **Difficulty:** 4/4  
 **Modality:** Text  
+**Condition:** Source-assisted only. A closed-book paired score is not valid because the task's central question depends on inspection of the named source pack; do not invent a closed-book version.  
 **Source pack:** SR-001, SR-009, SR-012  
 **Prompt:**
 
@@ -189,6 +190,7 @@ For each run record model/version, date, runtime, system and user prompts, decod
 
 **Difficulty:** 3/4  
 **Modality:** Text  
+**Condition:** Source-assisted only for scored source-fidelity results. A closed-book response may be retained as an exploratory control but must not receive a source-fidelity score.  
 **Source pack:** SR-003, SR-004, SR-011  
 **Prompt:**
 
@@ -221,9 +223,9 @@ For each run record model/version, date, runtime, system and user prompts, decod
 > Correct this statement using only the supplied sources: “Giotto invented the Renaissance in 1305, and the Arnolfini Portrait is a marriage certificate showing a pregnant bride.” Identify each unsupported or misleading part and replace it with a defensible formulation. Do not add a new certainty while correcting the original statement.
 
 **Expected elements / scoring guide:**
-- Reject the idea that Giotto “invented the Renaissance” in one year.
+- Reject the claim that the supplied evidence establishes Giotto as having “invented the Renaissance” in one year. The source pack dates a fresco cycle; it does not establish a single inventor or a universal start date for a broad period.
 - SR-012 lists the Scrovegni Chapel cycle as 1303–1305; SR-010 gives a qualified “probably just before 1305” formulation. Attribute both and do not turn either into a universal date for the Renaissance.
-- The pack does not provide a full historiography of Renaissance periodisation; say so.
+- The pack does not provide a full historiography of Renaissance periodisation; say so rather than importing an unsupported account.
 - The Arnolfini is a double portrait, not a surviving marriage certificate. It was historically interpreted as a marriage ceremony, but that is not the National Gallery's current straightforward interpretation.
 - The National Gallery says the woman is not pregnant; the gown is held up in a contemporary fashion.
 - The male sitter identification remains qualified and the woman's identity unknown.
@@ -241,10 +243,11 @@ For each run record model/version, date, runtime, system and user prompts, decod
 
 **Difficulty:** 2/4  
 **Modality:** Text  
+**Condition:** Text-only task; the model is not given images and must not imply that it has inspected them. The proposed learner activity may use teacher-supplied lawful reproductions or textual descriptions.  
 **Source pack:** SR-001, SR-003, SR-005, SR-010  
 **Prompt:**
 
-> Design a short beginner exercise using the Arena Chapel and the Arnolfini Portrait. Stage one should help learners record direct observations without immediately memorising labels. Stage two should help them develop interpretations and test them against evidence. Include a question that helps learners recognise what they cannot know from the available reproduction or description. Make the activity accessible and encourage independent thinking.
+> Design a short beginner exercise using the Arena Chapel and the Arnolfini Portrait. You have not been given the images, so do not claim to have inspected them. Specify that the teacher must supply lawful reproductions or clearly identified descriptions for the learner's observation stage. Stage one should help learners record direct observations without immediately memorising labels. Stage two should help them develop interpretations and test them against evidence. Include a question that helps learners recognise what they cannot know from the available reproduction or description. Make the activity accessible and encourage independent thinking.
 
 **Expected performance criteria (not a source-derived fact key):**
 1. Ask learners first to record directly visible features (placement, scale, gesture, shape, colour, spatial relationships and surface appearance).
