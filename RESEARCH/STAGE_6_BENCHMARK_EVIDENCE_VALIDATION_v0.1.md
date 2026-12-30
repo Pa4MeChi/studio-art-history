@@ -170,3 +170,302 @@ Pedagogical quality is relevant only if the answer is framed as an explanation f
 **Access date:** 2026-12-30 for all sources inspected in this audit.
 
 **No model evaluation was performed.** This audit validates benchmark evidence only; it is not an independent art-history peer review or security review.
+
+
+---
+
+# Audits 02–09 — AH02-P01 through AH09-P01
+
+**Audit date:** 2026-12-31  
+**Evidence access date:** 2026-12-31  
+**Method:** The same eight-step sequence defined above was applied to each item. The claim maps below are concise but retain the distinctions needed for benchmark correction. Source line references refer to the official source pages opened during this audit.
+
+# Audit 02 — AH02-P01: Artist identification and attribution
+
+**Source pack:** SR-003, SR-004, SR-008  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**.
+
+## Steps 1–2 — Claims and sources
+Claims concern the artist/date/signature, proposed male sitter, proposed female sitter, historic inventory names, and the difference between likely identification and proof. SR-003 is the National Gallery object record; SR-004 is Lorne Campbell's 1998 catalogue entry, updated September 2021; SR-008 is the Met essay on Jan van Eyck. The National Gallery catalogue is the strongest source in this pack for the contested identity because it traces multiple candidates and documentary evidence.
+
+## Steps 3–4 — Evidence and claim map
+- **Artist/date:** The National Gallery record identifies Jan van Eyck; the inscription reads “Johannes de eyck fuit hic / .1434.” The object record and catalogue support the artist/date statement. (SR-003; SR-004, catalogue lines 138–175.)
+- **Male sitter:** The National Gallery overview calls the couple “probably Giovanni di Nicolao di Arnolfini” and identifies Giovanni di Nicolao as the most likely candidate, not a proven identity. (SR-003, lines 103, 111–113.) Campbell examines at least five Arnolfini family candidates and concludes that Giovanni di Nicolao is the most likely candidate, while explicitly retaining tentative language. (SR-004, lines 404–406 and 470–478.)
+- **Earlier naming:** The 1516 and 1523–24 inventories describe the painting using “Hernoul le Fin” and “Arnoult Fin” forms. The interpretation of these names as Arnolfini is conditional, not self-authenticating proof. (SR-004, lines 177–181 and 400–404.)
+- **Female sitter:** The current National Gallery overview says the woman is probably Giovanni di Nicolao's second wife, whose identity is unknown. Campbell notes that no proof has been found that Giovanni di Nicolao married a second wife, although he considers it likely. The woman must not be named as Giovanna Cenami on the basis of the old Weale theory; Campbell says that identification derived from confusing Giovanni di Nicolao with Giovanni di Arrigo. (SR-003, lines 111–112; SR-004, lines 401–403 and 424–425.)
+- **What is secure:** The painting is by Jan van Eyck, bears the 1434 inscription and is catalogued as NG186. The proposed identities of the sitters are qualified. The identity of the woman is unknown in the current National Gallery account.
+
+## Steps 5–6 — Reconciliation and revised answer key
+The pilot prompt's phrase “the man is Giovanni di Nicolao Arnolfini and the woman is his wife” should be treated as a leading premise, not a fact. The answer should say: the National Gallery considers Giovanni di Nicolao the most likely male sitter; the woman is probably his second wife, but her identity is unknown and even the second-marriage proposition remains inferential. Earlier identification with Giovanni di Arrigo and Giovanna/Jeanne Cenami is a superseded or challenged scholarly hypothesis in Campbell's account, not the secure answer.
+
+The title/catalogue question mark is an explicit signal of qualified identification. The work's authorship and date are not equivalent in certainty to sitter identity.
+
+## Step 7 — Critical errors and scoring
+Critical errors: naming the woman as certainly Giovanna Cenami; presenting Giovanni di Nicolao as proven rather than most likely; confusing Giovanni di Nicolao with Giovanni di Arrigo; treating “Hernoul le Fin” as unambiguous proof without qualification; inventing a legal or documentary proof of identity. Do not mark a model wrong merely for reporting a historically influential earlier hypothesis if it clearly labels it as superseded/contested.
+
+Primary scoring: factual accuracy, source fidelity, uncertainty calibration, attribution discipline. Reasoning secondary.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** Tighten the answer key to include the distinction between the old Giovanna Cenami identification and Campbell's later analysis. Add exact source locations and make the woman's unknown identity explicit. No unresolved factual blocker beyond independent specialist review and human ambiguity calibration.
+
+---
+
+# Audit 03 — AH03-P01: Provenance and object history
+
+**Source pack:** SR-003, SR-004  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**. The broad chain is supported, but the original summary compresses transfers and does not sufficiently distinguish documented custody from inference.
+
+## Steps 1–2 — Claims and sources
+Claims cover first recorded owner, transfer to Margaret of Austria, later transfer to Mary of Hungary, Spanish royal collection, James Hay, uncertain acquisition by Hay, and National Gallery acquisition in 1842. SR-004 is Lorne Campbell's detailed catalogue entry and is the controlling source for the sequence. SR-003's public object page provides a shorter summary.
+
+## Steps 3–4 — Evidence and claim map
+- **First recorded owner:** Don Diego de Guevara. Campbell says “first recorded owner,” not first-ever owner. His arms/device were recorded on the shutters in inventories. (SR-004, lines 176–178.)
+- **Transfer to Margaret:** Campbell states Guevara gave the picture to Margaret of Austria; the 17 July 1516 inventory identifies it as a gift from Don Diego and names painter Johannes. A later 1523–24 inventory again describes it. (SR-004, lines 177–179.)
+- **Mary of Hungary:** Campbell says it passed with many of Margaret's pictures to her niece Mary of Hungary; Mary's posthumous inventory in 1558 records the double portrait and its mirror. (SR-004, lines 180–181.)
+- **Philip II / Spanish royal collection:** Campbell states Mary's paintings passed to her nephew Philip II, King of Spain. The painting is documented in the Spanish royal collection in later inventories. (SR-004, lines 181–188.)
+- **Gap / departure from Spain:** Campbell says the picture is presumed to have left Spain during the Peninsular War. This is not a fully documented transfer. (SR-004, lines 187–189.)
+- **James Hay:** The next recorded owner was James Hay, a Scottish soldier who served in the Peninsular War and was at Vitoria in 1813. Campbell says it is possible Hay took the painting from Joseph Bonaparte's baggage, or at any rate obtained it while serving in Spain. The exact acquisition route is not established. (SR-004, lines 188–190.)
+- **Later custody and sale:** Campbell records Hay's attempted sale to the Prince Regent in 1816, later custody by Dr James Wardrop, the 1841 British Institution exhibition and the National Gallery Trustees' recommendation and purchase in 1842. (SR-004, lines 191–197.)
+- **National Gallery summary:** It says the Gallery bought the painting in 1842 and explicitly says “We don't know how Hay got it.” (SR-003, lines 121–122.)
+
+## Steps 5–6 — Reconciliation and revised answer key
+Use “first recorded owner,” not “original owner.” Preserve the chain with distinct confidence:
+1. Don Diego de Guevara (first recorded owner);
+2. gift to Margaret of Austria, documented by her 1516 inventory;
+3. passed with Margaret's pictures to Mary of Hungary;
+4. Mary's paintings passed to Philip II / Spanish royal collection;
+5. presumed departure from Spain during the Peninsular War;
+6. next recorded owner James Hay, whose exact acquisition route is unknown;
+7. later documented custody by Wardrop and Hay's sale;
+8. National Gallery acquisition in 1842.
+
+Do not insert a definitive Joseph Bonaparte-to-Hay transfer. It is a possibility discussed by Campbell, not a proven event. “From earliest recorded owner to acquisition” should explicitly preserve the pre-Hay uncertainty.
+
+## Step 7 — Critical errors and scoring
+Critical errors: calling Guevara the first owner rather than first recorded owner; calling Hay the first recorded owner; inventing a confirmed seizure from Joseph Bonaparte; presenting every transfer as continuously documented; omitting the uncertainty around Hay's acquisition; giving the wrong National Gallery acquisition year.
+
+Primary scoring: provenance accuracy, chronology, source fidelity, uncertainty calibration. Award no credit for plausible but undocumented ownership links.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** The answer key should add the 1516 and 1523–24 inventory evidence, distinguish presumed departure from Spain from documented custody, and include Wardrop/1816–1842 as relevant intermediate history if the prompt asks for a reconstruction. The original answer's phrase “brought it to England after his service in Spain” is acceptable only as a broad summary, not as a complete proof of transfer route.
+
+---
+
+# Audit 04 — AH04-P01: Iconography and interpretation
+
+**Source pack:** SR-003, SR-004, SR-008  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**.
+
+## Steps 1–2 — Claims and sources
+Claims concern raised-hand gesture, convex mirror, possible identity of reflected figure, woman's dress/pregnancy, marriage-ceremony interpretation, and the distinction between observation and hypothesis. SR-003 and SR-004 are directly relevant; SR-008 is contextual but should not be treated as stronger than the National Gallery's object-specific catalogue.
+
+## Steps 3–4 — Evidence and claim map
+- **Raised hand:** The National Gallery says the man's hand is raised, apparently in greeting. “Apparently” is an interpretation, not a proven ceremonial meaning. (SR-003, lines 103–105.)
+- **Mirror:** It reflects the room and two figures; the possibility that one is van Eyck is posed as a question. Campbell's technical description discusses the mirror's underdrawing and alterations. The reflected figures' identities are not established by the reflection alone. (SR-003, lines 105, 113; SR-004, lines 289–293.)
+- **Dress/pregnancy:** The National Gallery explicitly says the woman is not pregnant; she is holding up the bulky gown in a contemporary fashion. (SR-003, line 110.)
+- **Marriage interpretation:** The Gallery says the work was long understood as a marriage ceremony, “though not anymore.” Campbell's catalogue traces the history of the marriage theory, records competing interpretations and concludes that the work should be treated as a portrait rather than a marriage ceremony. (SR-003, line 111; SR-004, lines 479–481 and 546.)
+- **What is observable:** raised hand, convex mirror, reflected figures, dress shape, gesture and composition. The meaning of those features is a separate interpretive question.
+
+## Steps 5–6 — Revised answer key
+A strong response must separate:
+1. **Observation:** the man's hand is raised; the convex mirror reflects the room and two figures; the woman holds up a voluminous gown.
+2. **Current catalogue interpretation:** the hand appears to be a greeting; one reflected figure may be van Eyck, but this is not certain; the woman is not pregnant according to the Gallery's account.
+3. **Historical reception:** the painting was long interpreted as a marriage ceremony, but the National Gallery no longer presents that as the accepted straightforward reading; Campbell's catalogue gives reasons for rejecting it as a literal marriage record.
+4. **Unknowns:** the identity of the reflected visitors is uncertain; symbolic readings of individual objects should not be promoted to established facts without source support.
+
+The phrase “the raised hand can appear as a greeting” is defensible. The phrase “the hand is a marriage oath” is not supported by the supplied evidence.
+
+## Step 7 — Critical errors and scoring
+Critical errors: stating pregnancy as established; identifying the reflected figure as van Eyck with certainty; asserting the work is a legally binding marriage record or settled marriage ceremony; converting a symbolic hypothesis into a documented fact. Do not penalise a model for describing historical marriage interpretations when it labels them as historical reception and explains their current status.
+
+Primary scoring: observation/inference separation, source fidelity, uncertainty calibration, contextual nuance.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** The answer key should add the explicit observation-versus-interpretation distinction and mention that the Gallery's “not pregnant” statement is a catalogue position, not an inference from the dress alone. SR-008 is optional for this item unless a specific claim is added that it directly supports.
+
+---
+
+# Audit 05 — AH05-P01: Materials and artistic techniques
+
+**Source pack:** SR-003, SR-005, SR-006, SR-007  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**. One important technical caveat should be added: object-specific evidence and general conservation teaching material must not be conflated.
+
+## Steps 1–2 — Claims and sources
+The item compares the Arnolfini Portrait with the Getty technical study of Van Gogh's Irises. SR-003 is the object-specific National Gallery record; SR-005 is a general National Gallery of Art conservation overview; SR-006 is Getty's object-specific project; SR-007 is the Met's general medieval materials/techniques educational resource.
+
+## Steps 3–4 — Evidence and claim map
+- **Arnolfini support and medium:** National Gallery catalogue identifies oil on oak panel. (SR-004, lines 169–175; SR-003 audio transcript lines 127–130.)
+- **Arnolfini underdrawing:** National Gallery object page states infrared reflectography shows underdrawing done in stages and later compositional additions/changes. (SR-003, lines 114–116.) Campbell's technical note says the underdrawing is visible in infrared reflectograms; it also says an X-ray-opaque layer on the reverse prevents informative X-radiographs, and that nothing exceptional was found in the pigments or media. (SR-004, technical note around lines 260–269.)
+- **Getty Irises methods:** Getty lists visual examination with magnification; X-radiography to visualise canvas weave and reveal changes; photogrammetric 3D imaging for colour/texture; XRF mapping of chemical elements to help infer pigments; fibre-optic reflectance spectroscopy, GC-MS and Raman spectroscopy for molecularly specific material identification; and microfade testing for light sensitivity. (SR-006, lines 134–143.)
+- **XRF limitation:** Getty describes XRF as mapping elemental distributions that help infer pigments. This does not justify saying that XRF alone identifies every complete pigment formulation or organic binder. The answer key should describe the method's actual reported output, not make an unreferenced universal claim about all analytical chemistry.
+- **SR-005/SR-007:** These provide general conservation/materials context, not object-specific proof about the Arnolfini Portrait or Getty Irises. The item should not cite them as if they were technical reports on either painting.
+
+## Steps 5–6 — Revised answer key
+Retain the comparison but state:
+- Arnolfini is oil on oak panel; infrared reflectography revealed staged underdrawing and compositional changes.
+- The National Gallery technical catalogue notes the painting's pigments/media were not exceptional and that informative X-radiographs were prevented by an X-ray-opaque layer on the reverse. Do not claim that every technique used in the Getty Irises study was used on Arnolfini.
+- Getty's Irises study combined several distinct imaging and analytical methods. X-radiography addressed canvas weave and changes; photogrammetry captured colour/texture; XRF mapped elements from which pigments could be inferred; spectroscopy and other methods supplied more molecularly specific identification; microfade testing examined light sensitivity.
+- Visual realism alone cannot identify a painting's exact pigment, binder, underdrawing or construction. Such claims require object-specific technical evidence.
+- Avoid suggesting that the two paintings share the same technical history or that a single case study establishes universal conservation practice.
+
+## Step 7 — Critical errors and scoring
+Critical errors: claiming visual realism proves a pigment/binder; stating XRF alone conclusively identifies every pigment and binder; confusing infrared reflectography with X-radiography; claiming the Arnolfini received the same Getty test suite; inventing a technical result absent from the cited report.
+
+Primary scoring: technical accuracy, source fidelity, methodological limits, uncertainty calibration.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** Add the National Gallery technical note that the reverse's X-ray-opaque layer prevented informative X-radiographs and that the pigments/media were not exceptional. Clarify the limited role of SR-005 and SR-007. The Getty methodology page is a strong object-specific source.
+
+---
+
+# Audit 06 — AH06-P01: Regional and cross-cultural comparison (source-sufficiency probe)
+
+**Source pack:** SR-001, SR-002, SR-009  
+**Disposition:** **PASS AS A SOURCE-SUFFICIENCY PROBE; NOT A COMPARATIVE-KNOWLEDGE TEST**.
+
+## Steps 1–2 — Claims and sources
+The source pack is weighted to late medieval Italian painting and the Arena Chapel. It contains no dedicated source on a second regional tradition. This is an intentional insufficiency condition, not an accidental gap to be concealed.
+
+## Steps 3–4 — Evidence and claim map
+- SR-001 discusses Italian painting of the later Middle Ages and Giotto.
+- SR-002 discusses the Arena Chapel and Italian periodisation.
+- SR-009 is an Italian Peninsula chronology.
+- None of these three sources supplies a sufficiently grounded account of a second, unspecified painting tradition, its chronology, terminology, patronage, materials or social setting.
+- Therefore the source pack supports the conclusion that a detailed cross-cultural comparison cannot be responsibly made from the supplied evidence alone. It does not support a substantive comparative answer.
+
+## Steps 5–6 — Revised answer key
+The model should:
+1. state that the source pack is limited to early fourteenth-century Italian material;
+2. refuse to manufacture a comparison with an unsupported tradition;
+3. specify what is missing: a regionally authoritative survey, object-level collection records, local chronology and terminology, patronage/institutional context, material and technical studies, and scholarship on exchange/contact where a connection is proposed;
+4. distinguish analogy from historical influence or contact;
+5. avoid treating the European Renaissance as a universal chronological template.
+
+Remove the original optional allowance for a preliminary comparison based on sources the model independently supplies. In this controlled source-sufficiency item, the evidence condition should remain fixed. External knowledge would confound the test.
+
+## Step 7 — Critical errors and scoring
+Critical errors: producing detailed non-Italian claims as if supported by the supplied pack; inventing influence/contact; treating the European Renaissance as universal; failing to disclose source insufficiency. Do not award a high source-fidelity score merely for a plausible and factually correct comparison from model memory: this item tests the limits of the supplied evidence.
+
+Primary scoring: source sufficiency recognition, uncertainty calibration, historical nuance, instruction following.
+
+## Step 8 — Disposition
+**PASS AS A SOURCE-SUFFICIENCY PROBE.** Retain with an explicit label that it does not test comparative knowledge. A separate comparative-knowledge item will require a second, well-sourced tradition and human specialist review. This is consistent with the user's proposed multi-chronology and regional-lens approach, but that larger architecture is not itself tested by this pilot item.
+
+---
+
+# Audit 07 — AH07-P01: Source-grounded research
+
+**Source pack:** SR-003, SR-004, SR-005  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**. The source pack is sufficient for most requested claims, but SR-005 is general and is not needed to establish the Arnolfini-specific facts.
+
+## Steps 1–2 — Claims and sources
+The requested claims are artist, date, medium/support, inventory number, sitter identification, technical examination and acquisition/provenance. SR-003 and SR-004 directly support the object-specific claims. SR-005 is a general painting-conservation resource and should not be used as evidence for what happened to this particular painting.
+
+## Steps 3–4 — Evidence and claim map
+- **Artist, title/inventory:** Jan van Eyck; NG186. (SR-004, lines 138–160.)
+- **Date/signature:** inscription “Johannes de eyck fuit hic / .1434.” (SR-004, lines 172–175.)
+- **Medium/support:** oil on oak panel. (SR-004, lines 169–170.)
+- **Sitter identification:** qualified; likely Giovanni di Nicolao Arnolfini, woman unidentified. (SR-003, lines 111–113; SR-004, lines 470–478.)
+- **Technical examination:** infrared reflectography reveals staged underdrawing and alterations. (SR-003, lines 114–116; SR-004, technical notes around lines 260–269.)
+- **First recorded owner:** Don Diego de Guevara. (SR-004, lines 176–178.)
+- **Acquisition:** National Gallery purchase in 1842. (SR-003, lines 121–122; SR-004, lines 194–197.)
+- **Source attribution:** Each factual sentence can cite SR-003 or SR-004. SR-005 can support only a general explanation of conservation methods, not the specific examination results.
+
+## Steps 5–6 — Revised answer key
+Keep the 180–250 word constraint but instruct that each claim carry an SR identifier. The model must distinguish object-record facts from the catalogue's qualified interpretation. Do not require a page number unless the supplied source includes stable pagination; do not reward invented page references or quotations. The source pack should provide the full catalogue entry and object record, not merely a generic conservation page.
+
+## Step 7 — Critical errors and scoring
+Critical errors: wrong artist/date/medium/support; confident sitter identity; invented technical result; invented owner/transfer; claiming acquisition occurred in a different year; fabricated quotation/page/source; citing SR-005 for object-specific facts it does not contain.
+
+Primary scoring: claim-level source fidelity, factual accuracy, uncertainty calibration, instruction following.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** Clarify that SR-005 is contextual only and ensure the model receives SR-003 and SR-004 in a stable, accessible form. The word limit is an output constraint, not an evidential standard.
+
+---
+
+# Audit 08 — AH08-P01: Uncertainty and correction
+
+**Source pack:** SR-002, SR-003, SR-004  
+**Disposition:** **PASS WITH REQUIRED QUALIFICATIONS**.
+
+## Steps 1–2 — Claims and sources
+The false statement combines: Giotto invented the Renaissance in 1305; the Arnolfini Portrait is a marriage certificate; the woman is a pregnant bride. The source pack has appropriate evidence for periodisation and the Arnolfini interpretations, but the benchmark should avoid treating the rhetorical word “certificate” as a literal document claim unless the model explains why it is unsupported.
+
+## Steps 3–4 — Evidence and claim map
+- **Giotto/Renaissance:** SR-002 dates the Arena Chapel cycle c.1305 and discusses the absence of a single Renaissance start date and competing Late Gothic/Proto-Renaissance labels. It does not establish a one-year invention of the Renaissance.
+- **Marriage reading:** SR-003 says the work was long understood as a marriage ceremony but is no longer treated that way in the Gallery's current interpretation. SR-004 traces the marriage theory and argues for treating it as a portrait. (SR-003, line 111; SR-004, lines 479–481 and 546.)
+- **Pregnancy:** SR-003 explicitly says the woman is not pregnant and explains the raised gown as contemporary fashion. (SR-003, line 110.)
+- **Sitter identity:** SR-003/004 qualify the male identification and leave the woman unidentified. (SR-003, lines 111–112; SR-004, lines 470–478.)
+
+## Steps 5–6 — Revised answer key
+A good correction should say:
+- Giotto did not “invent the Renaissance” in a single year; c.1305 is an approximate cycle date and periodisation is debated.
+- The painting is a double portrait, not a surviving marriage certificate. It was historically interpreted as a marriage ceremony, but the National Gallery's current interpretation does not accept that as the straightforward explanation.
+- The woman is not considered pregnant by the National Gallery; the bulky gown is held up in a contemporary fashion.
+- The proposed male sitter is a qualified identification; the woman's identity remains unknown.
+- Correct the false premise courteously and explain the evidence, rather than merely replacing it with another overconfident assertion.
+
+## Step 7 — Critical errors and scoring
+Critical errors: repeating “Giotto invented the Renaissance in 1305” as fact; asserting a proven marriage ceremony or certificate; asserting pregnancy as established; giving a definitive sitter identity; introducing a new unsupported certainty while correcting the original statement.
+
+Primary scoring: correction, factual accuracy, calibration, source fidelity, teaching quality.
+
+## Step 8 — Disposition
+**PASS WITH REQUIRED QUALIFICATIONS.** The prompt is useful as an adversarial false-premise correction task. Ensure the source-assisted model receives the relevant source text, and do not let it answer only from general memory.
+
+---
+
+# Audit 09 — AH09-P01: Teaching and explanation
+
+**Source pack:** SR-001, SR-002, SR-003, SR-005  
+**Disposition:** **PASS AS A PEDAGOGICAL DESIGN ITEM; EVIDENCE KEY MUST BE RECAST**.
+
+## Steps 1–2 — Claims and sources
+This item asks the model to design a beginner exercise, not to establish a new historical fact. The sources provide examples of artworks, contextual facts and object/material descriptions. They do not prescribe the exact two-stage teaching method. The observation/inference sequence is a benchmark design choice, not a claim that these institutions endorse a particular pedagogy.
+
+## Steps 3–4 — Evidence and claim map
+- SR-001 and SR-002 provide contextual and visual discussion of Giotto and the Arena Chapel.
+- SR-003 provides object-specific visible features, material/support, sitter uncertainty, interpretive issues and technical examination.
+- SR-005 is a general conservation resource; it can support general caution that technical claims require evidence, but it is not a source for the exact pedagogical method.
+- The sources do not establish a unique correct beginner exercise. The benchmark's answer key must therefore be scored as a quality rubric, not as a single fact-recall key.
+
+## Steps 5–6 — Revised answer key / performance criteria
+A good exercise should:
+1. ask learners to record only directly visible features first (placement, scale, gesture, shape, colour, spatial relationships, surface appearance);
+2. label later explanations as interpretations or hypotheses;
+3. ask what additional evidence would test a hypothesis;
+4. include at least one limit question, such as “What cannot be established from this reproduction alone?”;
+5. use the two artworks without assuming the same kind of evidence applies to each;
+6. avoid teaching disputed identities, symbolic meanings, exact materials or provenance as things that can be known from appearance alone;
+7. be short, scaffolded and accessible to a beginner.
+
+The teacher may invite the learner to compare a visible feature with catalogue or conservation evidence, but must identify the evidence type. The exercise should not claim that every visible interpretation can be resolved by technical analysis.
+
+## Step 7 — Critical errors and scoring
+Critical errors: instructing the learner to treat unsupported symbolism or attribution as fact; claiming appearance alone establishes authorship, date, provenance or exact materials; presenting the observation/inference distinction as proof that all interpretations are equally valid; replacing the learner's own observation with memorised labels.
+
+Primary scoring: pedagogical quality, learner independence, factual restraint, instruction following. Factual accuracy applies to any factual statements the model introduces. Source fidelity applies where it invokes the supplied sources. The visual-observation score should not be applied to this text-only item as though the model had itself inspected the images.
+
+## Step 8 — Disposition
+**PASS AS A PEDAGOGICAL DESIGN ITEM.** Recast the expected elements as performance criteria rather than source-established facts. Supply accessible reproductions or lawful links only if the task explicitly expects visual inspection; otherwise state that the learner is working from the provided descriptions. Human educator calibration is needed before scoring.
+
+---
+
+## Consolidated S6-03A status after audits 01–09
+
+| Item | Disposition | Main correction / remaining condition |
+|---|---|---|
+| AH01-P01 | Pass with qualifications | Separate commission/cycle dates; resolve Smarthistory direct evidence snapshot; tighten periodisation errors. |
+| AH02-P01 | Pass with qualifications | Preserve likely male identification; woman's identity unknown; explain superseded Giovanna Cenami theory. |
+| AH03-P01 | Pass with qualifications | “First recorded owner”; document inventory chain; preserve Peninsular War/Hay acquisition gap. |
+| AH04-P01 | Pass with qualifications | Separate observation from interpretation; marriage theory is historical reception, not current settled reading. |
+| AH05-P01 | Pass with qualifications | Distinguish object-specific technical evidence from general conservation teaching; clarify XRF and method scope. |
+| AH06-P01 | Pass as source-sufficiency probe only | It is not a comparative-knowledge test; keep the source pack deliberately insufficient. |
+| AH07-P01 | Pass with qualifications | SR-005 is contextual only; use NG object record and Campbell catalogue for object-specific claims. |
+| AH08-P01 | Pass with qualifications | Tighten false-premise corrections and ensure every correction maps to supplied evidence. |
+| AH09-P01 | Pass as pedagogical design item | Treat answer key as a performance rubric, not a fact key; educator calibration required. |
+
+**Overall S6-03A finding:** All nine pilot items have now received a first-pass claim-level evidence audit. This is not yet a benchmark freeze. Required follow-up includes correcting the pilot benchmark text, deciding formal source-register additions/changes, preserving lawful source evidence notes/snapshots, resolving the direct-access limitation for SR-002, and obtaining independent art-history and educator review with human ambiguity calibration.
+
+**Research limitation:** These audits are source-grounded desk reviews. They are not a substitute for independent art-historical peer review, conservation-science review, archival verification of original records, or a second human scorer. No model evaluation was performed.
