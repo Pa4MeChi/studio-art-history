@@ -34,6 +34,25 @@ fun runAdmissionAndSessionContractTests() {
     fun admit(id: String) =
         desk.admit(AdmissionTicket(id.toByteArray()), "studio-runtime", "lesson-entry", "lesson.read", "trusted-test-ingress")
 
+    val moduleClaims = TicketClaims(
+        "module-ticket", "issuer-1", "module-1", runtimeEpoch, "studio-runtime", "lesson-entry",
+        setOf("lesson.read"), now.minusSeconds(1), now.plusSeconds(300), now.plusSeconds(3600),
+        false, PrincipalKind.MODULE
+    )
+    check(AdmissionTicketCodec.decode(AdmissionTicketCodec.encode(moduleClaims)).principalKind == PrincipalKind.MODULE)
+    val moduleAdmission = VerifiedAdmission(moduleClaims)
+    val moduleRegistry = EphemeralSessionRegistry(2, Duration.ofMinutes(1), Duration.ofMinutes(2), clock, nanoTime = nano::now)
+    val moduleSession = moduleRegistry.open(moduleAdmission).session!!
+    check(moduleSession.principalKind == PrincipalKind.MODULE)
+    check(moduleRegistry.validateRequest(
+        moduleSession.sessionId, "studio-runtime", "lesson-entry", "lesson.read",
+        "module-1", PrincipalKind.HUMAN, 1L
+    ).code == SessionRequestCode.WRONG_PRINCIPAL_KIND)
+    check(moduleRegistry.validateRequest(
+        moduleSession.sessionId, "studio-runtime", "lesson-entry", "lesson.read",
+        "module-1", PrincipalKind.MODULE, 1L
+    ).code == SessionRequestCode.ACCEPTED)
+
     addTicket("one")
     check(admit("one").code == TicketAdmissionCode.ACCEPTED)
     check(admit("one").code == TicketAdmissionCode.ACCEPTED) // Ticket desk itself is stateless.
