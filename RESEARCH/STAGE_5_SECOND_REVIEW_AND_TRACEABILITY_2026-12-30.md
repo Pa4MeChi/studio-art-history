@@ -138,7 +138,7 @@ These are independent automated assessments, not a human security audit. They pr
 
 ### 9.1 OpenSSF Scorecard
 
-The final repository-level Scorecard CLI assessment used OpenSSF Scorecard **v5.7.0**, run **52664293396**, against the public repository's default branch at commit `d66493eaf20ac6ef034b70b8e9616025004c61de`. The workflow used a read-only GitHub token, did not publish results to the Scorecard API, and preserved the JSON report as a short-lived Actions artifact.
+The final repository-level Scorecard CLI assessment used OpenSSF Scorecard **v5.7.0**, run **52664584677**, against the public repository's default branch at commit `d66493eaf20ac6ef034b70b8e9616025004c61de`. The workflow used a read-only GitHub token, did not publish results to the Scorecard API, and preserved the JSON report as a short-lived Actions artifact.
 
 - Aggregate score: **2.7 / 10**.
 - Strong check: Vulnerabilities **10/10**, with zero existing vulnerabilities detected by this Scorecard check.
@@ -163,13 +163,13 @@ The first full manual CodeQL attempt used CodeQL Action **v4.39.3** / CodeQL CLI
 
 The workflow was then narrowed transparently to Java-only source paths, excluding the Kotlin coordinator rather than downgrading the project's compiler or pretending the Kotlin code had been scanned.
 
-- Exact candidate commit: `5125c622c3475c88381b6b8a8228519939efc791`.
-- CodeQL push run **52664293398**: completed successfully.
-- CodeQL pull-request run **52664300204**: completed successfully.
+- Exact candidate commit: `022e991e8b3ccceebc24885f0cc7965f8bd05c78`.
+- CodeQL push run **52664584702**: completed successfully.
+- CodeQL pull-request run **52664590551**: completed successfully.
 - Query suite: `security-extended`.
 - Build mode: `none`, restricted to the main Java source paths in `common-types`, `chronicle`, `folio` and `arbiter`.
 - SARIF confirms four Java source files were extracted and **zero CodeQL findings** were returned for that scoped analysis.
-- The SARIF report was uploaded to GitHub code scanning and preserved as Actions artifact **18203838760** (five-day retention).
+- The SARIF report was uploaded to GitHub code scanning and preserved as Actions artifact **18205083029** (five-day retention). The archived SARIF was independently inspected: four Java files were extracted and the results array contained zero findings.
 
 The CodeQL diagnostics explicitly state that no usable Gradle/Maven build tool was found. As a result, the Java analysis used the system JDK and inferred external dependencies from Java package names instead of obtaining precise dependency information from a build. This is a source-level, buildless analysis of the four listed Java files, not a fully built dependency-aware analysis.
 
