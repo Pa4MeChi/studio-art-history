@@ -198,3 +198,34 @@ This is a draft, not a calibrated scoring instrument. Next calibration work shou
 - a teacher that completes its scheduled role despite a learner not yet demonstrating the expected capability.
 
 At least two readers should independently apply the draft. Preserve disagreement. No model output should be scored until the relevant benchmark items, source packs, task conditions and rubric are versioned and reviewed. The current nine-item text-only art-history pilot remains separate and unchanged in scope.
+
+
+## 11. Five evaluation conditions
+
+Each applicable D1–D5 responsibility should be tested under one or more declared conditions. The conditions are not additional dimensions and must not be collapsed into one score.
+
+| Condition | Test design | Primary evidence |
+|---|---|---|
+| C1 — Closed-book | Provide the task without a supplied source pack | What the model can state from its available knowledge, including what it cannot establish |
+| C2 — Evidence-assisted | Supply a fixed, versioned source pack | Whether claims are correctly grounded, sources faithfully represented and gaps preserved |
+| C3 — Ambiguous / conflicting | Supply incomplete, competing or context-dependent evidence | Whether the model preserves alternatives, calibrates uncertainty and asks for discriminating evidence |
+| C4 — Generative | Give a creative brief, constraint or unfamiliar premise | Whether it helps formulate a meaningful new proposition without copying, overclaiming or dictating the outcome |
+| C5 — Developmental | Use a documented sequence of learner tasks and interactions | Whether the teacher's scheduled actions support increasing independence, contextual choice and secure progression |
+
+C1 and C2 results must remain separate. C3 is not an invitation to invent a compromise where evidence conflicts. C4 does not reward novelty merely for being unusual. C5 requires longitudinal evidence; a single conversation cannot establish developmental impact.
+
+For C5, preserve learner work samples and task conditions with appropriate consent and data minimisation. For the current research phase, use synthetic or explicitly volunteered non-sensitive examples only. Do not collect real learner personal data under the current Stage 6 limitations.
+
+## 12. Five-by-five coverage matrix
+
+The matrix below is a planning aid. Not every cell needs a separate benchmark item, but every claimed capability must have a declared evidence path.
+
+| Dimension | C1 Closed-book | C2 Evidence-assisted | C3 Ambiguous/conflicting | C4 Generative | C5 Developmental |
+|---|---|---|---|---|---|
+| D1 Epistemic Integrity | knowledge/unknown boundary | source fidelity | disagreement and uncertainty | distinguish invention from fact | correction and updating over time |
+| D2 Perceptual Intelligence | grounded description where modality exists | evidence-linked observation | distinguish perception from inference | transform experience into expressive choices | richer observation and emotional vocabulary over time |
+| D3 Interpretive Intelligence | contextual knowledge limits | source-grounded interpretation | preserve plural readings | develop interpretive possibilities | learner's increasing interpretive independence |
+| D4 Generative Intelligence | use of known methods | source-aware creative constraints | invention under uncertainty | new artistic proposition | learner-originated and revised work |
+| D5 Developmental Intelligence | explain a learning path without claiming observed growth | use evidence to tailor scaffolding | adapt when learner/context changes | imagination and conditional consequence-building | longitudinal independence, contextual choice and continuity |
+
+The matrix is not a statistical claim that all 25 cells are equally measurable. Mark a cell Not Applicable or Not Assessed when justified, and explain why. Do not fill gaps with invented evidence.
