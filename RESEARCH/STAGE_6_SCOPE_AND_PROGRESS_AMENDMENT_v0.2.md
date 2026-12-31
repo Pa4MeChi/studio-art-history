@@ -86,3 +86,10 @@ This amendment does not claim:
 - Android compatibility or performance established;
 - Stage 1 or Stage 5 security review completed;
 - production readiness or security certification.
+
+
+## Separate research proposal — model-independent inference environment
+
+A separate, application-agnostic research proposal has been added at `RESEARCH/MODEL_INDEPENDENT_INFERENCE_ENVIRONMENT_PROPOSAL_v0.1.md`. It investigates a reusable model-independent inference environment built around replaceable runtime adapters, a model/artifact catalogue, capability and resource assessment, deterministic routing and a deterministic Master Orchestrator.
+
+This proposal is not an extension of the nine-item art-history benchmark, does not select or evaluate a model, and does not integrate an application. It has its own proposed work packages and remains at architecture-research stage. The Stage 6 art-history benchmark, scoring and evaluation status above remain unchanged.
