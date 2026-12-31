@@ -94,3 +94,19 @@ This register is a research working document. The first-pass desk audit is compl
 - source-access checks and exact page-level evidence snapshots must be verified again before benchmark freeze.
 
 No model evaluation has been performed.
+
+
+## 7. Additional sources for the 5D-AIE Rasa/Bhāva/Guna research note
+
+These sources support the separate 5D-AIE teaching-architecture research. They are not added to the nine-item art-history pilot's scored source packs.
+
+| ID | Institution / author | Resource | Evidence role | Limits |
+|---|---|---|---|---|
+| SR-013 | R. Thiagarajan, INFLIBNET / IGNOU | [The Rasa theory of Bharata](https://ebooks.inflibnet.ac.in/icp04/chapter/the-rasa-theory-of-bharata/) | Explains Rasa–Bhāva, performer/spectator relation, Rasa-sūtra, Sthāyi/Vyabhicāri/Sāttvika Bhāvas and later commentary context | Educational synthesis; not a critical edition of the Sanskrit text |
+| SR-014 | N. Siva Senani, INFLIBNET | [Nāṭyaśāstra](https://ebooks.inflibnet.ac.in/icp05/chapter/na%E1%B9%ADyasastra/) | Context for the Nāṭyaśāstra's structure, spectator psychology, Rasa and Bhāva chapters, and later discussion of Alaṃkāra, Guṇa and Doṣa in Chapter 18 | Educational synthesis; distinguish its summary from primary-text wording and specialist philology |
+| SR-015 | Dharitri Ramaprasad | [Emotions: An Indian perspective](https://pubmed.ncbi.nlm.nih.gov/23858247/) | Peer-reviewed overview connecting Indian philosophical accounts of emotion and the Guṇas with the Rasa framework | Does not establish the project's exact three-concentration mapping for each Rasa |
+| SR-016 | Natalia Lidova, Oxford Bibliographies | [Rasa in Indian Aesthetics](https://academic.oup.com/reference/62382/reference-article-abstract/566568637) | Recent scholarly reference overview of Rasa's history and conceptual role | Abstract/reference entry; full article access may be restricted |
+
+SR-013 and SR-014 support the importance of spectator participation and the Rasa/Bhāva framework. SR-014 also distinguishes the Nāṭyaśāstra's later literary discussion of Guṇas as positive features of literature from the Rasa-sūtra discussion. SR-015 supports studying the three Guṇas in relation to affective experience in broader Indian philosophical traditions. None of these sources alone verifies the project's exact diluted/moderated/concentrated Sattva/Rajas/Tamas mapping. The project model remains preserved as a research proposition pending primary-text and commentarial investigation.
+
+The separate working note is `RESEARCH/RASA_BHAVA_GUNA_THREE_CONCENTRATION_RESEARCH_NOTE_v0.1.md`.
