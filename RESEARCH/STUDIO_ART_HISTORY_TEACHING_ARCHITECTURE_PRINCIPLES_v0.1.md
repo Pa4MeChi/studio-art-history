@@ -114,3 +114,24 @@ This note informs future teaching design and research. It does not:
 - authorise implementation, model training or production deployment.
 
 It preserves a disciplined route for later investigation without making the current pilot pretend to answer questions it was not designed to test.
+
+
+## 11. Aesthetic experience, Rasa–Bhāva–Guna and audience formation
+
+A future teaching architecture should treat aesthetic experience as a relationship among artistic stimulus, expressive means, emotional/psychological states, performance or presentation, and the audience's experience. Rasa should not be reduced to an emotion label pasted onto an artwork. Study the relevant Bhāvas, their roles and combinations, and the spectator's aesthetic relish.
+
+The project owner proposes a specific working lens: examine each Rasa with its associated Bhāva and a Guna-related expressive constitution, using three concentrations — diluted, moderated and concentrated. The proposed working association is Sattva with balance/moderation, Rajas with heightened or excessive activation, and Tamas with the lowest available expressive impact or obscuration. These are contextual expressive qualities, not moral grades of a person or artwork. Preserve this proposal as the project's analytical model; do not silently replace it because a popular or published usage differs. At the same time, distinguish the project's proposed mapping from what a particular recension of the Nāṭyaśāstra, a commentator or a later poetics text explicitly says. Preserve Sanskrit terms, textual strata, commentarial differences and unresolved philological questions. Do not claim a verbatim classical taxonomy without textual evidence.
+
+The teaching system should also examine the reciprocal relation between art and audience. Artistic practice can register audience response while also shaping audience attention, expectations, social identities, taste and future standards of acceptance. The audience is not merely a passive recipient. Distinguish immediate popularity, commercial success, institutional acceptance, critical reception, audience learning/changed perception and longer-term cultural significance. None alone establishes artistic worth. A teacher must not train learners to pursue easy acceptance through clever variations of already accepted work. Craft competence is valuable and supports invention, but an artist — including a commercial artist — must develop new propositions and solutions.
+
+Emotional and sensory experience should include personal variation. The same event may produce different responses in different people. Aesthetic analysis may draw on Rasa and other culturally situated frameworks, but must not force one emotional reading on every audience member or reduce every feeling to a supposedly sufficient logical explanation. A model may reason about reported human experiences and help represent them; it must not claim sensory or subjective experience it does not possess.
+
+## 12. Five-dimensional artistic intelligence and developmental continuity
+
+The proposed 5D-AIE architecture is documented separately in `RESEARCH/5D_AIE_ARTISTIC_INTELLIGENCE_ARCHITECTURE_PROPOSAL_v0.1.md` and its operational rubric draft in `RESEARCH/5D_AIE_OPERATIONAL_EVALUATION_RUBRIC_v0.1_DRAFT.md`. The five dimensions are Epistemic Integrity, Perceptual Intelligence, Interpretive Intelligence, Generative Intelligence and Developmental Intelligence.
+
+Developmental Intelligence includes imaginative construction, stepwise predictive imagination, multisensory and temporal imagination, independent contextual choice, accelerated but secure development, and independence/continuity/succession. The learner must be able to retain, revise, borrow, combine or discard ideas as context changes. “Out of the box” means expanding the box through continuity and transformation, not simply rejecting inherited knowledge.
+
+The learner's human worth is prior to every artistic identity or classification. Evaluation records observations, evidence, interpretations, uncertainty and developmental opportunities; it offers remarks, not verdicts. NE means Not Established, an evidence status rather than a grade or statement of absence. An evidenced capability that current categories cannot describe should be preserved as Unclassified Achievement and may require expansion of the dataset. Foundation discovers emerging strengths and combinations; it does not assign destiny.
+
+The 5D-AIE documents are proposed research architecture only. They do not expand or silently alter the current nine-item text-only Stage 6 pilot benchmark.
